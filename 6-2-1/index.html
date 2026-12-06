@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IM1 6.2.1 Sample: Filling the Pools (Block World)</title>
+<style>
+/* Sample web deck, IM1 Lesson 6.2.1, problem 6-44. Block world look (original, no game IP). */
+:root{--px:Arial,Helvetica,sans-serif;--red:#F21616;--amber:#D98A00;--indigo:#1E2761;--green:#00A64F;--greenbg:#E4F8EC;--yellow:#FFB300}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0d1020;overflow:hidden;font-family:Arial,Helvetica,sans-serif;user-select:none}
+#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center;overflow:hidden;
+  background:linear-gradient(#2F9BFF 0%,#6EC1FF 45%,#C9ECFF 78%,#E9F8FF 100%)}
+#gl{position:absolute;inset:0;width:1600px;height:900px;display:block}
+.panel{background:#F4F1E6;border:4px solid #20222c;box-shadow:inset -4px -4px 0 #b9b39d,inset 4px 4px 0 #ffffff,6px 6px 0 rgba(0,0,0,.35);color:#1b1d27}
+.dark{background:#22252f;border:4px solid #0c0d12;box-shadow:inset -4px -4px 0 #14161d,inset 4px 4px 0 #3b4050,6px 6px 0 rgba(0,0,0,.35);color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+<canvas id="gl" width="1600" height="900"></canvas>
+
+<style>
+#hud{position:absolute;top:10px;left:250px;right:16px;height:40px;display:flex;align-items:center;justify-content:flex-end;gap:8px;
+  font:700 22px var(--px);color:#fff;letter-spacing:1px;z-index:30;pointer-events:none}
+#hud span{background:rgba(16,19,31,.82);padding:4px 12px}
+#fs{position:absolute;top:10px;left:12px;z-index:60;font:700 20px var(--px);padding:8px 14px;cursor:pointer}
+#fsmsg{position:absolute;top:60px;left:12px;z-index:60;font:700 18px Arial;padding:8px 12px;display:none}
+#head{position:absolute;top:62px;left:12px;z-index:30;padding:12px 22px;max-width:1100px;pointer-events:none}
+#head .k{font:700 22px var(--px);color:#fff;background:var(--red);display:inline-block;padding:3px 12px;margin-right:12px;vertical-align:middle;border:3px solid #20222c}
+#head .t{font:700 34px var(--px);vertical-align:middle;white-space:nowrap}
+#head .s{font:700 22px Arial;color:#5a5f70;margin-top:6px;white-space:nowrap}
+#head.narrow{width:292px;padding:10px 14px}#head.narrow .t{font-size:30px;display:block;margin-top:6px}#head.narrow .s{white-space:normal}
+#tools{position:absolute;left:12px;bottom:8px;z-index:60;display:flex;gap:8px}
+#tools button{font:700 17px var(--px);padding:6px 12px;cursor:pointer}
+#tools button.on{background:var(--red);color:#fff}
+
+</style>
+<button id="fs" class="panel">FULL SCREEN</button>
+<div id="fsmsg" class="panel">Full screen is blocked here. Press F11.</div>
+<div id="hud"><span>GUEST</span><span>MISSION 6.2.1</span><span>BLOCK BACKYARD</span><span id="count"></span></div>
+<div id="head" class="panel"><div><span class="k" id="hk"></span><span class="t" id="ht"></span></div><div class="s" id="hs"></div></div>
+
+<style>
+.plate{position:absolute;z-index:20;transform:translate(-50%,-100%);text-align:center;pointer-events:none;width:460px}
+.plate .nm{display:inline-block;font:700 26px var(--px);padding:5px 14px;letter-spacing:1px}
+.plate .nm.sun{background:#FFC928;color:#2a2200;border:4px solid #20222c}
+.plate .nm.brz{background:#12B5A6;color:#04201d;border:4px solid #20222c}
+.plate .big{font:700 36px Arial;margin:0 auto 6px;padding:4px 16px;white-space:nowrap;display:none}
+.tags{position:absolute;z-index:20;transform:translate(-50%,0);text-align:center;pointer-events:none;width:420px}
+.tag{font:700 23px Arial;margin:6px auto 0;padding:5px 12px;white-space:nowrap;opacity:0;transform:scale(.6);transition:opacity .25s,transform .25s;display:table}
+.tag.on{opacity:1;transform:none}
+.tag b{font-size:30px;color:var(--indigo)}
+#clock{position:absolute;left:800px;top:128px;transform:translateX(-50%);z-index:20;padding:10px 26px;font:700 44px Arial;white-space:nowrap;display:none;pointer-events:none}
+#clock small{display:block;font:700 18px var(--px);color:#FFB300;letter-spacing:2px;text-align:center}
+#same{position:absolute;z-index:21;transform:translate(-50%,-50%);font:700 26px var(--px);background:#FFD400;color:#20222c;border:4px solid #20222c;padding:4px 14px;display:none;pointer-events:none;white-space:nowrap}
+</style>
+<div class="tags" id="tS"><div class="tag panel" id="tgS1">Starts with <b>30 gallons</b></div><div class="tag panel" id="tgS2">Adds <b>8 gallons</b> per minute</div></div>
+<div class="tags" id="tB"><div class="tag panel" id="tgB1">Starts with <b>180 gallons</b></div><div class="tag panel" id="tgB2">Loses <b>5 gallons</b> per minute</div></div>
+<div class="plate" id="plS"><div class="big dark" id="bigS"></div><div><span class="nm sun">TEAM SUNSHINE</span></div></div>
+<div class="plate" id="plB"><div class="big dark" id="bigB"></div><div><span class="nm brz">TEAM BREEZE</span></div></div>
+<div id="clock" class="dark"><small>TIME</small><span id="clockv"></span></div>
+<div id="same">SAME WATER</div>
+
+<style>
+#story{position:absolute;left:330px;right:24px;bottom:14px;z-index:25;padding:14px 22px;font:700 25px/1.32 Arial;display:none;pointer-events:none}
+#story .q{color:#fff;background:var(--indigo);padding:1px 8px}
+#story .n{color:var(--amber)}
+#frame{position:absolute;right:24px;top:62px;z-index:25;display:none;pointer-events:none;text-align:right}
+#frame .oval{display:inline-block;background:#fff;border:4px solid #20222c;border-radius:60px;padding:12px 30px;font:700 30px Arial;white-space:nowrap}
+#frame .badge{display:inline-block;background:var(--yellow);color:#1b2a41;font:700 20px var(--px);padding:4px 12px;border:3px solid #20222c;margin-bottom:8px}
+#frame .time{font:700 19px Arial;color:#3b4254;background:rgba(255,255,255,.8);display:inline-block;padding:2px 10px;margin-top:8px}
+#card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:26;padding:34px 48px;text-align:center;display:none;pointer-events:none}
+#card h1{font:700 76px var(--px);margin:6px 0 4px;white-space:nowrap}
+#card h2{font:700 34px Arial;margin:0;color:#3b4254;white-space:nowrap}
+#card .lab{display:inline-block;background:var(--red);color:#fff;font:700 28px var(--px);padding:4px 16px;border:4px solid #20222c}
+#card p{font:700 40px/1.3 Arial;margin:18px 0 0;max-width:1080px}
+#card .go{font:700 22px var(--px);color:#7a7f8f;margin-top:18px}
+#tbl{position:absolute;right:18px;top:62px;z-index:25;padding:10px;display:none;pointer-events:none}
+#tbl table{border-collapse:collapse;font:700 27px Arial}
+#tbl th{font:700 19px Arial;padding:4px 10px;border:3px solid #20222c;background:#20222c;color:#fff;line-height:1.15}
+#tbl th.s{background:#FFC928;color:#2a2200}#tbl th.b{background:#12B5A6;color:#04201d}
+#tbl td{border:3px solid #20222c;padding:2px 12px;text-align:center;height:43px;min-width:86px;background:#fff}
+#tbl td span{visibility:hidden}#tbl tr.on td span{visibility:visible}
+#tbl tr.hot td{background:#FFE9B8;color:#8a5600}
+#note{position:absolute;left:330px;right:340px;bottom:14px;z-index:25;padding:14px 22px;font:700 30px Arial;color:var(--amber);display:none;pointer-events:none;text-align:center;white-space:nowrap}
+#ans{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:27;background:var(--greenbg);border:6px solid var(--green);color:var(--green);padding:14px 34px;text-align:center;display:none;pointer-events:none;box-shadow:6px 6px 0 rgba(0,0,0,.35)}
+#ans .a{font:700 40px Arial;white-space:nowrap}#ans .b{font:700 26px Arial;color:#4d5568;white-space:nowrap;margin-top:4px}
+</style>
+<div id="story" class="panel"></div>
+<div id="frame"><div class="badge" id="fbadge"></div><br><div class="oval" id="foval"></div><br><div class="time" id="ftime"></div></div>
+<div id="card" class="panel"></div>
+<div id="tbl" class="panel"><table><thead><tr><th>x<br>minutes</th><th class="s">Sunshine<br>gallons</th><th class="b">Breeze<br>gallons</th></tr></thead><tbody id="tb"></tbody></table></div>
+<div id="note" class="panel"></div>
+<div id="ans"><div class="a">Same water after about 11.5 minutes</div><div class="b">About 122 gallons in each pool</div></div>
+
+<style>
+#hand{position:absolute;left:0;top:0;width:1600px;height:900px;background:#2b2f3c;z-index:22;display:none}
+#vp{position:absolute;left:316px;top:62px;width:1272px;height:826px;overflow:hidden;background:#fff;border:4px solid #0c0d12}
+#pg{position:absolute;left:0;top:0;width:612px;height:792px;transform-origin:0 0;transition:transform .55s cubic-bezier(.4,0,.2,1)}
+#pg img{position:absolute;left:0;top:0;width:612px;height:792px}
+.w{position:absolute;color:var(--red);font:700 20px/24px Arial;white-space:nowrap;visibility:hidden}
+.w .ln{background:#fff}.w.clr .ln{background:transparent}
+.w.on{visibility:visible}
+.w .ln{display:block;clip-path:inset(0 0 0 0)}
+.w.wr .ln{animation:wr var(--d,.9s) linear both}
+.w.wr .ln:nth-child(2){animation-delay:.9s}
+@keyframes wr{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.w .ln.led{display:grid;grid-template-columns:44px 72px 34px 54px 62px;font:700 22px/27px Arial;align-items:center}
+.led>span{text-align:right;display:block}.led>span.e{text-align:center}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:21px}
+.fr i{font-style:normal;padding:0 4px}.fr u{display:block;height:2.5px;background:var(--red);align-self:stretch;margin:1px 0}
+#hnote{position:absolute;left:12px;top:270px;width:292px;padding:12px;font:700 21px/1.25 Arial;color:var(--red)}
+</style>
+<div id="hand"><div id="hnote" class="panel">Click. The red answer writes in.<br><br>Z zooms by hand.</div><div id="vp"><div id="pg"><img id="pgimg" alt="packet page"><div id="ws"></div></div></div></div>
+
+<canvas id="ink" width="1600" height="900" style="position:absolute;inset:0;z-index:50;pointer-events:none"></canvas>
+<div id="tools"><button class="panel" id="bprev">&#9664;</button><button class="panel" id="bnext">&#9654;</button><button class="panel" id="bdraw">DRAW</button><button class="panel" id="berase">ERASE</button></div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const W=1600,H=900,stage=$('stage');
+const TX=150/13;                    // minutes when the pools match
+const gS=t=>30+8*t, gB=t=>180-5*t;   // gallons in each pool
+const MINUS='−';
+
+/* ---------- world (Three.js block scene) ---------- */
+let renderer,scene,camera,world=null;
+function rng(s){return()=>((s=(s*1664525+1013904223)>>>0)/4294967296)}
+function ptex(fn,n){const c=document.createElement('canvas');c.width=c.height=n||16;fn(c.getContext('2d'),c.width);
+  const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestMipmapLinearFilter;t.encoding=THREE.sRGBEncoding;return t}
+function noise(cols,seed,extra){return ptex((g,n)=>{const r=rng(seed);for(let y=0;y<n;y++)for(let x=0;x<n;x++){g.fillStyle=cols[Math.floor(r()*cols.length)];g.fillRect(x,y,1,1)}if(extra)extra(g,r,n)})}
+function buildWorld(){
+  renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:false,alpha:true});
+  renderer.outputEncoding=THREE.sRGBEncoding;renderer.setSize(W,H,false);
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.BasicShadowMap;
+  scene=new THREE.Scene();
+  camera=new THREE.PerspectiveCamera(34,W/H,1,200);camera.position.set(0,8.6,28.5);camera.lookAt(0,3.2,1);
+  scene.add(new THREE.AmbientLight(0xffffff,.72));
+  const sun=new THREE.DirectionalLight(0xfff3d0,.75);sun.position.set(-14,26,18);sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-26;sc.right=26;sc.top=20;sc.bottom=-14;sc.near=1;sc.far=80;scene.add(sun);
+  const L=m=>new THREE.MeshLambertMaterial({map:m});
+  const T={
+    gtop:noise(['#5FC93A','#57BD34','#6AD444','#4FB02E','#62CC3D'],7),
+    gside:noise(['#8A5A33','#7C4F2B','#96653B','#6F4525'],11,(g,r)=>{for(let x=0;x<16;x++){const h=2+Math.floor(r()*3);g.fillStyle=r()<.5?'#57BD34':'#4FB02E';g.fillRect(x,0,1,h)}}),
+    dirt:noise(['#8A5A33','#7C4F2B','#96653B','#6F4525'],13),
+    plank:noise(['#C99A55','#BF9150','#D2A45E'],17,g=>{g.fillStyle='#8B6532';for(const y of[3,7,11,15])g.fillRect(0,y,16,1);g.fillRect(5,0,1,3);g.fillRect(11,4,1,3);g.fillRect(3,8,1,3);g.fillRect(9,12,1,3)}),
+    log:noise(['#6B4A2A','#5E4023','#765233'],19,g=>{g.fillStyle='#4A3219';for(const x of[2,6,9,13])g.fillRect(x,0,1,16)}),
+    leaf:noise(['#2E9B3A','#278A33','#37AD44','#1F7429'],23),
+    stone:noise(['#8E929B','#7F838C','#9BA0A9','#70747D'],29,g=>{g.fillStyle='#5b5f68';g.fillRect(0,5,16,1);g.fillRect(0,11,16,1);g.fillRect(6,0,1,5);g.fillRect(11,6,1,5);g.fillRect(3,12,1,4)}),
+    sunw:noise(['#FFC928','#FFD23F','#F7BD17'],31),
+    sunw2:noise(['#FF8A1F','#FF961F','#F57E12'],37),
+    brzw:noise(['#12B5A6','#18C2B2','#0FA698'],41),
+    brzw2:noise(['#7C3AED','#8747F2','#7030DD'],43),
+    white:noise(['#FFFFFF','#F3F5F8','#E9EDF2'],47),
+    water:noise(['#2D7BFF','#3A88FF','#2570F2','#4B96FF','#2D7BFF'],53,(g,r)=>{g.fillStyle='#9CCBFF';for(let i=0;i<7;i++)g.fillRect(Math.floor(r()*14),Math.floor(r()*16),2+Math.floor(r()*2),1)}),
+    glass:ptex(g=>{g.clearRect(0,0,16,16);g.fillStyle='rgba(210,238,255,.10)';g.fillRect(0,0,16,16);g.fillStyle='rgba(235,248,255,.75)';g.fillRect(0,0,16,1);g.fillRect(0,0,1,16);g.fillRect(3,3,1,1);g.fillRect(4,4,1,1);g.fillRect(5,5,1,1);g.fillRect(11,10,1,1);g.fillRect(12,11,1,1)})
+  };
+  const unit=new THREE.BoxGeometry(1,1,1),dm=new THREE.Object3D();
+  function blocks(mats,list,opt){const m=new THREE.InstancedMesh(unit,mats,list.length);
+    list.forEach((p,i)=>{dm.position.set(p[0]+.5,p[1]+.5,p[2]+.5);dm.updateMatrix();m.setMatrixAt(i,dm.matrix)});
+    if(!opt||!opt.noShadow){m.castShadow=true}m.receiveShadow=true;scene.add(m);return m}
+  const box=(w,h,d,mat,x,y,z,par)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;(par||scene).add(m);return m};
+  const col=c=>new THREE.MeshLambertMaterial({color:new THREE.Color(c).convertSRGBToLinear()});
+  const M={grass:[L(T.gside),L(T.gside),L(T.gtop),L(T.dirt),L(T.gside),L(T.gside)],dirt:L(T.dirt),plank:L(T.plank),log:L(T.log),leaf:L(T.leaf),stone:L(T.stone),
+    sunw:L(T.sunw),sunw2:L(T.sunw2),brzw:L(T.brzw),brzw2:L(T.brzw2),white:L(T.white)};
+  // ground and blocky hills
+  const g1=[],g2=[];for(let x=-24;x<24;x++)for(let z=-6;z<11;z++){g1.push([x,-1,z]);if(z===10||x===-24||x===23)g2.push([x,-2,z])}
+  for(let x=-24;x<24;x++)for(let z=-10;z<-6;z++){const h=Math.round(1.2+1.6*Math.sin(x*.33+1)+1.1*Math.sin(x*.71)+(-7-z)*.9);for(let y=-1;y<=Math.max(0,h);y++){(y===Math.max(0,h)?g1:g2).push([x,y,z])}}
+  blocks(M.grass,g1);blocks(M.dirt,g2);
+  // trees
+  function tree(x,z,h){const tr=[],lf=[];for(let y=0;y<h;y++)tr.push([x,y,z]);for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){lf.push([x+dx,h,z+dz]);lf.push([x+dx,h+1,z+dz])}
+    lf.push([x,h+2,z],[x-1,h+2,z],[x+1,h+2,z],[x,h+2,z-1],[x,h+2,z+1]);blocks(M.log,tr);blocks(M.leaf,lf)}
+  tree(-17,-3,4);tree(16,-4,5);tree(-1,-5,3);
+  // flowers
+  [[-15,6,'#FF4FA3'],[-3,7,'#FFE23F'],[2,8,'#FFFFFF'],[14,7,'#FF7A1A'],[-11,8,'#B56BFF'],[17,3,'#FF4FA3'],[-18,2,'#FFE23F']].forEach(f=>{box(.12,.5,.12,col('#2E9B3A'),f[0]+.5,.25,f[1]+.5);box(.38,.3,.38,col(f[2]),f[0]+.5,.6,f[1]+.5)});
+  // fence between the yards
+  for(let z=-6;z<=10;z+=2)box(.3,1.5,.3,M.plank,0,.75,z+.01);
+  box(.14,.2,16.6,M.plank,0,1.15,2);box(.14,.2,16.6,M.plank,0,.6,2);
+  // pools: inside is 4 wide, 3 deep, 5 tall. 1 block tall = 40 gallons.
+  function glassPlane(w,h,x,y,z,ry){const t=T.glass.clone();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w,h);t.needsUpdate=true;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide}));m.position.set(x,y,z);m.rotation.y=ry||0;m.renderOrder=3;scene.add(m)}
+  function pool(x0,wa,wb){const back=[],back2=[],pil=[];
+    for(let y=0;y<5;y++){for(let x=x0-1;x<=x0+4;x++)(y===4?back2:back).push([x,y,-1]);pil.push([x0-1,y,3],[x0+4,y,3]);}
+    blocks(wa,back);blocks(wb,back2);blocks(wa,pil);
+    glassPlane(4,5,x0+2,2.5,3.04);glassPlane(3,5,x0-.04,2.5,1.5,Math.PI/2);glassPlane(3,5,x0+4.04,2.5,1.5,Math.PI/2);
+    box(4,.06,3,wb,x0+2,.03,1.5).castShadow=false;
+    const wm=new THREE.MeshLambertMaterial({map:T.water.clone(),transparent:true,opacity:.86});wm.map.wrapS=wm.map.wrapT=THREE.RepeatWrapping;wm.map.repeat.set(4,3);wm.map.needsUpdate=true;
+    const w=new THREE.Mesh(new THREE.BoxGeometry(3.98,1,2.98),wm);w.position.set(x0+2,.5,1.5);w.renderOrder=2;scene.add(w);return w}
+  const wS=pool(-8,M.sunw,M.sunw2),wB=pool(4,M.brzw,M.brzw2);
+  // rulers (gallons), one per pool, same scale
+  function ruler(x){const c=document.createElement('canvas');c.width=300;c.height=810;const g=c.getContext('2d');
+    g.fillStyle='#F4F1E6';g.fillRect(0,0,300,810);g.strokeStyle='#20222c';g.lineWidth=10;g.strokeRect(5,5,290,800);
+    g.fillStyle='#20222c';g.textAlign='right';g.textBaseline='middle';
+    for(let v=0;v<=200;v+=20){const y=780-v*3.75;g.fillRect(v%40?230:200,y-4,v%40?55:85,8);if(v%40===0){g.font='bold 78px Arial';g.fillText(String(v),188,Math.min(742,Math.max(44,y)))}}
+    const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(2,5.4),new THREE.MeshBasicMaterial({map:t}));m.position.set(x,2.7-.2+.2,4.03);scene.add(m);return m}
+  // ruler canvas maps 0 gallons to y=780 and 200 to y=30: 750px over 5 blocks. Plane 5.4 tall = 810px, so 150px per block.
+  const rS=ruler(-9.3),rB=ruler(2.7);rS.position.y=rB.position.y=2.7-(30/150);
+  // hose and spigot (Team Sunshine)
+  blocks(M.stone,[[-14,0,1],[-14,1,1]]);box(.5,.25,.25,col('#7b8088'),-12.8,1.45,1.5);
+  const hoseM=col('#1FA33A');
+  box(.22,1.3,.22,hoseM,-12.55,.72,1.5);box(3.1,.22,.22,hoseM,-11.1,.12,1.5);box(.22,5.3,.22,hoseM,-9.6,2.7,1.5);box(2.2,.22,.22,hoseM,-8.6,5.35,1.5);box(.3,.3,.3,col('#F7BD17'),-7.5,5.3,1.5);
+  const stream=[];const dropM=new THREE.MeshLambertMaterial({color:new THREE.Color('#2D7BFF').convertSRGBToLinear(),transparent:true,opacity:.92});
+  for(let i=0;i<9;i++){const d=box(.22,.36,.22,dropM,-7.5,5,1.5);d.castShadow=false;stream.push(d)}
+  // bucket deck and stairs (Team Breeze)
+  const pk=[],lg=[],st=[];for(let x=9;x<=10;x++)for(let z=0;z<3;z++)pk.push([x,4,z]);
+  for(let y=0;y<4;y++)lg.push([10,y,0],[10,y,2],[9,y,2]);
+  for(let z=0;z<3;z++){for(let y=0;y<3;y++)st.push([11,y,z]);for(let y=0;y<2;y++)st.push([12,y,z]);st.push([13,0,z])}
+  blocks(M.plank,pk);blocks(M.log,lg);blocks(M.stone,st);
+  const puddle=box(2.6,.05,2,new THREE.MeshLambertMaterial({color:new THREE.Color('#2D7BFF').convertSRGBToLinear(),transparent:true,opacity:.75}),10,.03,5.2);puddle.castShadow=false;
+  // block kids (original design)
+  function face(skin,hair){return ptex(g=>{g.fillStyle=skin;g.fillRect(0,0,8,8);g.fillStyle=hair;g.fillRect(0,0,8,2);g.fillRect(0,2,1,1);g.fillRect(7,2,1,1);
+    g.fillStyle='#fff';g.fillRect(1,4,2,1);g.fillRect(5,4,2,1);g.fillStyle='#1b1d27';g.fillRect(2,4,1,1);g.fillRect(5,4,1,1);g.fillStyle='#7a2f2f';g.fillRect(2,6,4,1)},8)}
+  function kid(shirt,pants,skin,hair){const g=new THREE.Group();scene.add(g);
+    box(.24,.75,.24,col(pants),-.13,.375,0,g);box(.24,.75,.24,col(pants),.13,.375,0,g);box(.5,.75,.26,col(shirt),0,1.125,0,g);
+    const sk=col(skin),hr=col(hair);const head=new THREE.Mesh(new THREE.BoxGeometry(.5,.5,.5),[sk,sk,hr,sk,L(face(skin,hair)),hr]);head.position.set(0,1.75,0);head.castShadow=true;g.add(head);
+    const arm=s=>{const p=new THREE.Group();p.position.set(s*.37,1.45,0);g.add(p);box(.22,.5,.22,col(shirt),0,-.2,0,p);box(.22,.28,.22,sk,0,-.58,0,p);return p};
+    const o={g,aL:arm(-1),aR:arm(1)};g.scale.setScalar(1.25);return o}
+  const k1=kid('#FFB300','#22222A','#C68642','#2b1a10'),k2=kid('#FFB300','#7D8296','#F1C9A5','#5a3a1c');
+  k1.g.position.set(-12.9,0,2.3);k1.g.rotation.y=Math.PI*.15;k2.g.position.set(-2,0,1.2);
+  const k3=kid('#7C3AED','#22222A','#8D5524','#111'),k4=kid('#7C3AED','#C9B38C','#E8B98D','#3a2414');
+  k3.g.position.set(9.5,5,1.2);k4.g.position.set(10.5,5,2.3);
+  const bucketM=col('#B9BEC8');[k3,k4].forEach(k=>{box(.36,.34,.36,bucketM,0,-.86,0,k.aR)});
+  const splash=[];for(let i=0;i<10;i++){const d=box(.24,.24,.24,dropM,0,-5,0);d.castShadow=false;splash.push(d)}
+  // sun and clouds
+  const sq=new THREE.Mesh(new THREE.PlaneGeometry(4,4),new THREE.MeshBasicMaterial({color:'#FFE45C'}));sq.position.set(4,15,-30);scene.add(sq);
+  const clouds=[];const cm=new THREE.MeshBasicMaterial({color:'#ffffff'});
+  [[-20,12.5,-24,6],[-4,14,-28,8],[14,12,-22,5],[30,13.5,-26,7]].forEach(c=>{const g=new THREE.Group();g.position.set(c[0],c[1],c[2]);
+    const a=new THREE.Mesh(new THREE.BoxGeometry(c[3],1,2),cm),b=new THREE.Mesh(new THREE.BoxGeometry(c[3]*.55,1,2),cm);b.position.set(c[3]*.1,1,0);g.add(a,b);scene.add(g);clouds.push(g)});
+  // same-level beam
+  const beam=new THREE.Mesh(new THREE.BoxGeometry(18,.16,.16),new THREE.MeshBasicMaterial({color:'#FFD400'}));beam.position.set(0,1,3.6);beam.visible=false;scene.add(beam);
+  world={wS,wB,rS,rB,stream,splash,k1,k2,k3,k4,puddle,clouds,beam,wtex:[wS.material.map,wB.material.map]};
+}
+const V=new (window.THREE?THREE.Vector3:Object)();
+function project(x,y,z){V.set(x,y,z).project(camera);return[(V.x+1)/2*W,(1-V.y)/2*H]}
+
+/* ---------- state ---------- */
+const st={t:0,tw:null,ambient:false,flow:false,ruler:false,counters:false,clock:false,clockQ:false,beam:false,about:false,shift:0,shiftNow:0};
+function tween(to,dur){st.tw={a:st.t,b:to,s:performance.now(),d:dur*1000}}
+let last=0;
+function frame(now){requestAnimationFrame(frame);if(!world||cur.type==='page')return;
+  const dt=Math.min(.05,(now-last)/1000);last=now;const sec=now/1000;
+  if(st.ambient){const p=sec%12;st.t=p<9?p:p<10.2?9:9*(1-Math.min(1,(p-10.2)/1.2));st.flow=p<9}
+  else if(st.tw){const k=Math.min(1,(now-st.tw.s)/st.tw.d);st.t=st.tw.a+(st.tw.b-st.tw.a)*k;st.flow=k<1&&st.tw.b>st.tw.a;if(k>=1){st.tw=null;st.flow=false;if(st.onDone){const f=st.onDone;st.onDone=null;f()}}}
+  const lS=gS(st.t)/40,lB=gB(st.t)/40;
+  world.wS.scale.y=lS;world.wS.position.y=lS/2;world.wB.scale.y=lB;world.wB.position.y=lB/2;
+  const off=Math.floor(sec*3)%16/16;world.wtex.forEach(m=>{m.offset.set(off,off*.5)});
+  world.rS.visible=world.rB.visible=st.ruler;
+  world.stream.forEach((d,i)=>{d.visible=st.flow;const span=5.2-lS;const ph=((sec*2.2+i/9)%1);d.position.y=5.2-ph*span});
+  // bucket kids
+  [world.k3,world.k4].forEach((k,i)=>{const p=st.flow?((sec*.55+i*.5)%1):0.1;
+    const turn=p<.4?0:p<.55?(p-.4)/.15:p<.85?1:1-(p-.85)/.15;k.g.rotation.y=-Math.PI/2+turn*Math.PI/2;
+    k.aR.rotation.x=p<.4?-.5+Math.sin(p/.4*Math.PI)*.9:p<.55?-.5:p<.75?-.5-(p-.55)/.2*2:-2.5+(p-.75)/.25*2;
+    for(let j=0;j<5;j++){const d=world.splash[i*5+j];const q=(p-.62-j*.03)/.26;if(st.flow&&q>0&&q<1){d.visible=true;const bx=k.g.position.x,bz=k.g.position.z;d.position.set(bx+(j-2)*.12,6.4-q*q*6.3+q*1.2,bz+.8+q*(4.6-bz))}else d.visible=false}});
+  world.puddle.visible=st.t>.3;world.puddle.scale.set(Math.min(1.3,.4+st.t*.08),1,Math.min(1.3,.4+st.t*.08));
+  world.k1.aR.rotation.x=-1.2;world.k2.g.position.y=st.flow?Math.abs(Math.sin(sec*5))*.5:0;world.k2.aL.rotation.x=world.k2.aR.rotation.x=st.flow?-2.8:0;
+  world.clouds.forEach(c=>{c.position.x+=dt*.5;if(c.position.x>40)c.position.x=-40});
+  world.beam.visible=st.beam;if(st.beam){world.beam.position.y=lS;world.beam.scale.y=1+.5*Math.sin(sec*6)}
+  st.shiftNow+=(st.shift-st.shiftNow)*Math.min(1,dt*5);
+  if(Math.abs(st.shiftNow)>.5)camera.setViewOffset(W,H,st.shiftNow,0,W,H);else camera.clearViewOffset();
+  renderer.render(scene,camera);
+  // plates follow the pools
+  const a=project(-6,5.5,1.5),b=project(5.3,5.5,1.5);$('plS').style.left=a[0]+'px';$('plS').style.top=a[1]+'px';$('plB').style.left=b[0]+'px';$('plB').style.top=b[1]+'px';
+  const a2=project(-6,0,4.2),b2=project(6,0,4.2);$('tS').style.left=a2[0]+'px';$('tS').style.top=(a2[1]+2)+'px';$('tB').style.left=b2[0]+'px';$('tB').style.top=(b2[1]+2)+'px';
+  if(st.counters){const f=g=>(st.about?'about ':'')+Math.round(g)+' gallons';$('bigS').textContent=f(gS(st.t));$('bigB').textContent=f(gB(st.t))}
+  if(st.clock){const t=st.t;$('clockv').textContent=st.clockQ?'? minutes':st.about?'about 11.5 minutes':(st.dec?t.toFixed(1):Math.round(t))+(Math.round(t)===1&&!st.dec?' minute':' minutes')}
+  if(st.beam){const c=project(0,lS,3.6);$('same').style.left=c[0]+'px';$('same').style.top=(c[1]-34)+'px'}
+}
+
+/* ---------- handout answers (positions in PDF points, from the packet PDF) ---------- */
+const fr=(a,b)=>`<span class="fr"><i>${a}</i><u></u><i>${b}</i></span>`;
+const led=r=>`<span class="ln led"><span>${r[0]}</span><span>${r[1]}</span><span class="e">${r[2]}</span><span>${r[3]}</span><span>${r[4]}</span></span>`;
+const LX=150,LY=238;
+const A={
+ r1:{p:9,x:56,y:444.5,h:['Two teams have pools. One is filling.','The other one is emptying.'],gap:33},
+ r2a:{p:9,x:56,y:546.5,h:['Starts: 30 gallons and 180 gallons']},
+ r2b:{p:9,x:56,y:580.5,h:['Rates: 8 and 5 gallons per minute']},
+ r2c:{p:9,x:56,y:613.5,h:['Time: minutes']},
+ r3:{p:9,x:56,y:682.5,h:['How many minutes until both pools','have the same amount of water?'],gap:33},
+ lx:{p:10,x:92,y:127,fs:19,clear:1,h:['time in minutes']},
+ ly:{p:10,x:317,y:127,fs:19,clear:1,h:['gallons of water']},
+ es:{p:10,cx:303,y:166.5,fs:21,clear:1,h:['y = 30 + 8x']},
+ eb:{p:10,cx:288.5,y:196,fs:21,clear:1,h:[`y = 180 ${MINUS} 5x`]},
+ w1:{p:10,x:LX,y:LY,raw:led(['30','+ 8x','=','180',MINUS+' 5x'])},
+ w2:{p:10,x:LX,y:LY+27,raw:led(['','+ 5x','','','+ 5x'])},
+ w3:{p:10,x:LX,y:LY+54,raw:led(['30','+ 13x','=','180',''])},
+ w4:{p:10,x:LX,y:LY+81,raw:led([MINUS+' 30','','',MINUS+' 30',''])},
+ w5:{p:10,x:LX,y:LY+108,raw:led(['','13x','=','150',''])},
+ w6:{p:10,x:LX,y:LY+137,raw:led(['',fr('13x','13'),'=',fr('150','13'),''])},
+ w7:{p:10,x:LX,y:LY+186,raw:led(['','x','≈','11.5',''])},
+ fin:{p:10,cx:338.5,y:463.5,fs:20,clear:1,h:['≈ 11.5']}
+};
+function buildAnswers(){const ws=$('ws');for(const id in A){const a=A[id],e=document.createElement('div');e.className='w';e.id='w_'+id;
+  if(a.fs)e.style.font=`700 ${a.fs}px/24px Arial`;
+  e.innerHTML=a.raw||a.h.map((s,i)=>`<span class="ln"${i&&a.gap?` style="margin-top:${a.gap-24}px"`:''}>${s}</span>`).join('');
+  e.style.top=a.y+'px';if(a.cx!==undefined){e.style.left=a.cx+'px';e.style.transform='translateX(-50%)'}else e.style.left=a.x+'px';
+  if(a.raw||a.clear)e.classList.add('clr');
+  ws.appendChild(e);a.el=e}}
+
+/* ---------- slides ---------- */
+const STORYQ='Team Sunshine fills a kiddie pool with a hose. The pool has <b class="n">?</b> gallons. They add <b class="n">?</b> gallons per minute. Next door, Team Breeze has <b class="n">?</b> gallons. They empty <b class="n">?</b> gallons per minute with buckets.';
+const STORY='Team Sunshine fills a kiddie pool with a hose. The pool has <b class="n">30</b> gallons. They add <b class="n">8</b> gallons per minute. Next door, Team Breeze has <b class="n">180</b> gallons. They empty <b class="n">5</b> gallons per minute with buckets.';
+const TARGET='<span class="lab">ANCHOR TARGET 4</span><p>I will solve systems of linear equations using algebra and explain what the solution means in real-life situations.</p>';
+const S=[
+ {type:'world',id:'title',steps:0,head:null,card:'<span class="lab">LESSON 6.2.1</span><h1>Equal Values Method</h1><h2>How can I solve the system?</h2><div class="go">6-44 &middot; Filling the pools &middot; click to start</div>',ambient:true},
+ {type:'world',id:'target',steps:0,head:null,card:TARGET,ambient:true},
+ {type:'world',id:'read1',steps:0,head:['READ 1','What is this about?','Use no numbers.'],story:STORYQ,frame:['Listen. No numbers.','This problem is about ____.','1 minute with your partner'],ambient:true},
+ {type:'page',id:'h9a',page:9,crop:[130,514],ans:['r1'],head:['6-44','Packet page 9','READ 1']},
+ {type:'world',id:'read2',steps:4,head:['READ 2','What quantities and units are shown?','Each click shows one.'],story:STORYQ,storyFull:STORY,frame:['Quantities and units','I can count ____ in ____.','30 seconds think, 2 minutes partner'],ruler:1,tags:true},
+ {type:'page',id:'h9b',page:9,crop:[514,790],ans:['r2a','r2b','r2c'],head:['6-44','Packet page 9','READ 2']},
+ {type:'world',id:'read3',steps:1,head:['READ 3','What are we trying to find?',''],story:STORY+' <span class="q">Find how long it takes until both pools have the same amount of water.</span>',frame:['Find the question','We are trying to find ____.','30 seconds think, 1 minute partner'],ruler:0,clockQ:true},
+ {type:'page',id:'h9c',page:9,crop:[514,790],ans:['r3'],head:['6-44','Packet page 9','READ 3']},
+ {type:'world',id:'clock',steps:13,head:['6-44','Run the clock','One click is one minute.'],ruler:0,counters:true,clock:true,table:true,shift:150,rates:true},
+ {type:'page',id:'h10',page:10,crop:[50,498],ans:['lx','ly','es','eb','w1','w2','w3','w4','w5','w6','w7','fin'],head:['6-44','Packet page 10','Write the system. Set them equal.']},
+ {type:'world',id:'check',steps:2,head:['6-44','Check it in the pools','Click to run the clock.'],ruler:0,counters:true,clock:true,rates:true},
+ {type:'world',id:'end',steps:0,head:null,card:TARGET,ambient:true}
+];
+S.forEach(s=>{if(s.type==='page')s.steps=s.ans.length});
+let si=0,step=0,cur=S[0],busy=null;
+const show=(id,on,disp)=>{$(id).style.display=on?(disp||'block'):'none'};
+function setHead(h){show('head',!!h);if(h){$('hk').textContent=h[0];$('ht').textContent=h[1];$('hs').textContent=h[2];$('hs').style.display=h[2]?'block':'none'}}
+function render(anim){cur=S[si];const s=cur;finishBusy();
+  $('count').textContent=(si+1)+' / '+S.length;setHead(s.head);
+  const world_=s.type==='world';show('hand',!world_);$('head').classList.toggle('narrow',!world_);
+  ['plS','plB','tS','tB'].forEach(id=>show(id,world_&&!s.card));
+  show('card',world_&&!!s.card);if(s.card)$('card').innerHTML=s.card;
+  show('story',world_&&!!s.story);if(s.story)$('story').innerHTML=(s.storyFull&&step>=s.steps)?s.storyFull:s.story;
+  show('frame',world_&&!!s.frame);if(s.frame){$('fbadge').textContent=s.frame[0];$('foval').textContent=s.frame[1];$('ftime').textContent=s.frame[2]}
+  show('tbl',!!s.table);show('note',false);show('ans',false);show('same',false);
+  if(world_){
+    st.ambient=!!s.ambient;st.tw=null;st.onDone=null;st.flow=false;st.beam=false;st.about=false;st.dec=false;st.shift=s.shift||0;
+    st.ruler=s.ruler!==undefined&&step>=s.ruler;st.counters=!!s.counters;st.clock=!!s.clock||(s.clockQ&&step>=1);st.clockQ=!!s.clockQ;
+    show('bigS',st.counters,'table');show('bigB',st.counters,'table');show('clock',st.clock);
+    const tg=i=>s.tagsAll||(s.tags&&step>=i);
+    $('tgS1').classList.toggle('on',!!tg(1));$('tgS2').classList.toggle('on',!!(tg(2)||s.rates));$('tgB1').classList.toggle('on',!!tg(3));$('tgB2').classList.toggle('on',!!(tg(4)||s.rates));
+    $('tgS1').style.display=$('tgB1').style.display=s.rates?'none':'';
+    if(!st.ambient){
+      if(s.id==='clock'){const m=Math.min(12,step);if(anim==='fwd'&&step>=1&&step<=12){st.t=m-1;tween(m,.8);blip()}else st.t=m;
+        document.querySelectorAll('#tb tr').forEach((r,i)=>{r.classList.toggle('on',i<=m);r.classList.toggle('hot',step>=13&&i>=11)});
+        if(step>=13){$('note').textContent='Sunshine passes Breeze between 11 and 12 minutes.';show('note',true)}}
+      else if(s.id==='check'){st.dec=true;
+        const done=()=>{st.beam=true;st.about=true;show('same',true);if(step>=2)show('ans',true,'block')};
+        if(step===0)st.t=0;else if(step===1&&anim==='fwd'){st.t=0;tween(TX,6.5);st.onDone=()=>{done();chord();$('hs').textContent='Both pools match.'}}else{st.t=TX;done()}
+        $('hs').textContent=step===0?'Click to run the clock.':st.tw?'The clock is running.':'Both pools match.'}
+      else st.t=0;
+    }
+  }else{
+    $('pgimg').src='p'+s.page+'.png';
+    for(const id in A){const a=A[id],e=a.el;e.classList.remove('wr');let on=false;
+      if(a.p===s.page){const k=s.ans.indexOf(id);if(k>=0)on=k<step;else if(a.y>=s.crop[0]&&a.y<s.crop[1]){for(let j=0;j<si;j++)if(S[j].type==='page'&&S[j].ans.includes(id))on=true}}
+      e.classList.toggle('on',on)}
+    zoomTo(null,false);
+    if(anim==='fwd'&&step>=1)writeIn(s.ans[step-1]);
+  }
+  drawInk();
+}
+/* handout view and zoom */
+const VPW=1264,VPH=818;let manualZoom=false;
+function baseT(){const c=cur.crop,h=c[1]-c[0];const sc=Math.min(VPW/612,VPH/h);return{sc,tx:(VPW-612*sc)/2,ty:(h*sc<VPH-1?0:(VPH-h*sc)/2)-c[0]*sc}}
+function zoomTo(id,quick){const pg=$('pg');const b=baseT();pg.style.transition=quick===false?'none':'';
+  if(!id){pg.style.transform=`translate(${b.tx}px,${b.ty}px) scale(${b.sc})`;if(quick===false){void pg.offsetWidth;pg.style.transition=''}return}
+  const e=A[id].el,w=e.offsetWidth,h=e.offsetHeight;let x=e.offsetLeft,y=e.offsetTop;if(A[id].cx!==undefined)x-=w/2;
+  const z=Math.max(1.25,Math.min(2.3,(VPW*.72)/(w*b.sc)))*b.sc;
+  pg.style.transform=`translate(${VPW/2-(x+w/2)*z}px,${VPH/2-(y+h/2)*z}px) scale(${z})`}
+function writeIn(id){const e=A[id].el;e.classList.remove('on');const n=e.querySelectorAll('.ln').length;
+  const t=[];busy={id,t};zoomTo(id);
+  t.push(setTimeout(()=>{e.classList.add('on','wr');ding()},560));
+  t.push(setTimeout(()=>{zoomTo(null)},560+900*n+900));
+  t.push(setTimeout(()=>{e.classList.remove('wr');busy=null},560+900*n+1500))}
+function finishBusy(){if(!busy)return false;busy.t.forEach(clearTimeout);const e=A[busy.id].el;e.classList.remove('wr');e.classList.add('on');busy=null;zoomTo(null);return true}
+function next(){if(busy){finishBusy();return}if(st.tw&&cur.id==='check'){st.tw.s=-1e9;return}
+  if(step<cur.steps){step++;render('fwd')}else if(si<S.length-1){si++;step=0;render('fwd')}}
+function prev(){if(busy){finishBusy()}if(step>0){step--;render('back')}else if(si>0){si--;step=S[si].steps;render('back')}}
+
+/* ---------- sound ---------- */
+let ac=null;function tone(f,d,type,vol,when){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=f;
+  const t0=ac.currentTime+(when||0);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol||.12,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(ac.destination);o.start(t0);o.stop(t0+d+.02)}catch(e){}}
+const ding=()=>{tone(1175,.5,'sine',.1);tone(1760,.6,'sine',.05,.02)};
+const blip=()=>tone(520,.12,'square',.04);
+const chord=()=>{tone(523,.5,'square',.04);tone(659,.5,'square',.04,.12);tone(784,.7,'square',.04,.24)};
+
+/* ---------- pen ---------- */
+const ink=$('ink'),ix=ink.getContext('2d');let drawOn=false,strokes={},drawing=null;
+function drawInk(){ix.clearRect(0,0,W,H);ix.strokeStyle='#F21616';ix.lineWidth=6;ix.lineCap=ix.lineJoin='round';
+  (strokes[si]||[]).forEach(p=>{ix.beginPath();p.forEach((q,i)=>i?ix.lineTo(q[0],q[1]):ix.moveTo(q[0],q[1]));ix.stroke()})}
+function setDraw(on){drawOn=on;ink.style.pointerEvents=on?'auto':'none';ink.style.cursor=on?'crosshair':'';$('bdraw').classList.toggle('on',on)}
+function pos(e){const r=stage.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]}
+ink.addEventListener('pointerdown',e=>{drawing=[pos(e)];(strokes[si]=strokes[si]||[]).push(drawing);ink.setPointerCapture(e.pointerId)});
+ink.addEventListener('pointermove',e=>{if(drawing){drawing.push(pos(e));drawInk()}});
+ink.addEventListener('pointerup',()=>{drawing=null});
+
+/* ---------- controls ---------- */
+function fit(){const s=Math.min(innerWidth/W,innerHeight/H);stage.style.transform=`translate(-50%,-50%) scale(${s})`;if(renderer)renderer.setPixelRatio(Math.min(2,Math.max(1,s*(window.devicePixelRatio||1))))}
+function full(){try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(p&&p.catch)p.catch(()=>{show('fsmsg',true);setTimeout(()=>show('fsmsg',false),4000)})}catch(e){show('fsmsg',true);setTimeout(()=>show('fsmsg',false),4000)}}
+$('fs').addEventListener('click',e=>{e.stopPropagation();full()});
+$('bprev').addEventListener('click',e=>{e.stopPropagation();prev()});$('bnext').addEventListener('click',e=>{e.stopPropagation();next()});
+$('bdraw').addEventListener('click',e=>{e.stopPropagation();setDraw(!drawOn)});
+$('berase').addEventListener('click',e=>{e.stopPropagation();strokes[si]=[];drawInk()});
+stage.addEventListener('click',()=>{if(!drawOn)next()});
+addEventListener('keydown',e=>{const k=e.key;
+  if(k==='ArrowRight'||k===' '||k==='PageDown'){e.preventDefault();next()}
+  else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();prev()}
+  else if(k==='f'||k==='F')full();else if(k==='d'||k==='D')setDraw(!drawOn);else if(k==='e'||k==='E'){strokes[si]=[];drawInk()}
+  else if((k==='z'||k==='Z')&&cur.type==='page'){finishBusy();manualZoom=!manualZoom;if(manualZoom){const last=cur.ans[Math.max(0,step-1)];zoomTo(last)}else zoomTo(null)}});
+addEventListener('resize',fit);
+
+/* ---------- start ---------- */
+(function(){const tb=$('tb');for(let m=0;m<=12;m++){const r=document.createElement('tr');r.innerHTML=`<td><span>${m}</span></td><td><span>${gS(m)}</span></td><td><span>${gB(m)}</span></td>`;tb.appendChild(r)}
+  buildAnswers();
+  if(window.THREE){try{buildWorld()}catch(e){console.error(e)}}
+  if(!world){$('gl').style.display='none'}
+  fit();render();requestAnimationFrame(frame)})();
+window.__deck={S,go:(i,s)=>{si=i;step=s||0;render()},next,prev,st};
+</script>
+</body>
+</html>
