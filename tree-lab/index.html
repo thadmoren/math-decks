@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tree Growth Investigation Lab</title>
+<style>
+:root{--ind:#1E2761;--amb:#D98A00;--red:#C8102E;--grn:#00A64F;--grnbg:#E4F8EC;--bg:#F4F5FA;--ink:#14182b;--line:#c9cde0}
+*{box-sizing:border-box}
+html{font-size:18px}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.4}
+header{background:var(--ind);color:#fff;padding:10px 18px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+header h1{font-size:1.35rem;margin:0;flex:1 1 auto}
+header .grp{display:flex;flex-wrap:wrap;gap:6px}
+header input{font-size:.95rem;padding:8px 10px;border-radius:8px;border:0;width:8.2rem;min-height:40px}
+header input.per{width:5rem}
+button{font:inherit;font-weight:700;min-height:48px;padding:8px 18px;border-radius:10px;border:2px solid var(--ind);background:#fff;color:var(--ind);cursor:pointer}
+button:hover{background:#e9ebf7}
+button.pri{background:var(--ind);color:#fff}
+button.pri:hover{background:#2c3780}
+button.amb{background:var(--amb);border-color:var(--amb);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.on{background:var(--ind);color:#fff}
+header button{border-color:#fff;min-height:40px;padding:4px 12px}
+nav{display:flex;gap:6px;padding:10px 18px;background:#fff;border-bottom:2px solid var(--line);overflow-x:auto}
+nav button{flex:1 1 0;min-width:150px;text-align:left;font-size:.9rem;line-height:1.2;border-color:var(--line);color:var(--ink)}
+nav button b{display:inline-block;background:var(--red);color:#fff;border-radius:50%;width:1.7rem;height:1.7rem;line-height:1.7rem;text-align:center;margin-right:6px}
+nav button small{display:block;font-weight:400;color:#555;margin-left:2.2rem}
+nav button.on{border-color:var(--ind);background:#e9ebf7;color:var(--ind)}
+main{max-width:1280px;margin:0 auto;padding:16px 18px 90px}
+h2{font-size:1.5rem;color:var(--ind);margin:.2rem 0 .6rem}
+h3{font-size:1.1rem;color:var(--ind);margin:1rem 0 .4rem}
+.card{background:#fff;border:2px solid var(--line);border-radius:14px;padding:14px 18px;margin:0 0 14px}
+.story{border-left:10px solid var(--amb);font-size:1.15rem}
+.fld{display:block;margin:10px 0}
+.fld>span{display:block;font-weight:700;margin-bottom:4px}
+textarea,input[type=text],input[type=number]{font:inherit;width:100%;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:#fff}
+textarea:focus,input:focus{outline:3px solid var(--amb);border-color:var(--amb)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row .fld{flex:1 1 200px;margin:6px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.exgrid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:900px){.exgrid,.two{grid-template-columns:1fr}}
+svg.graph{width:100%;height:auto;display:block;background:#fff;border:2px solid var(--line);border-radius:12px;cursor:crosshair;touch-action:pan-y;user-select:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;font-weight:700;margin:4px 0 8px}
+.legend i{display:inline-block;width:34px;height:6px;border-radius:3px;vertical-align:middle;margin-right:8px}
+.readout{margin-top:8px;padding:10px 14px;border-radius:10px;background:#FFF4DC;border:2px solid var(--amb);font-weight:700;min-height:48px}
+.tblwrap{max-height:560px;overflow:auto;border:2px solid var(--line);border-radius:12px;background:#fff}
+table{border-collapse:collapse;width:100%;font-size:1rem}
+th,td{padding:7px 10px;text-align:center;border-bottom:1px solid var(--line)}
+thead th{position:sticky;top:0;background:var(--ind);color:#fff;z-index:1}
+.vt tbody tr{cursor:pointer}
+.vt tbody tr:hover{background:#eef0fa}
+.vt tr.sel{background:#FFE9B8!important;font-weight:700}
+.vt tr.goal td{border-top:3px dashed var(--amb);border-bottom:3px dashed var(--amb)}
+.vt th.c{background:var(--ind)}.vt th.a{background:var(--red)}
+.slider{background:#fff;border:2px solid var(--ind);border-radius:14px;padding:12px 16px;margin-bottom:12px}
+.slider .val{font-size:1.6rem;font-weight:800;color:var(--red)}
+.slider .ctl{display:flex;gap:10px;align-items:center}
+.slider .ctl button{min-width:56px;font-size:1.4rem}
+input[type=range]{flex:1;height:44px;accent-color:var(--red)}
+.ends{display:flex;justify-content:space-between;font-size:.85rem;color:#555;padding:0 66px}
+.seg{display:inline-flex;gap:0}
+.seg button{border-radius:0;min-height:40px;padding:4px 14px}
+.seg button:first-child{border-radius:10px 0 0 10px}.seg button:last-child{border-radius:0 10px 10px 0;border-left:0}
+.choice{display:flex;gap:8px;flex-wrap:wrap}
+.note{background:#EEF0FA;border-radius:10px;padding:10px 14px;margin:8px 0}
+.warn{background:#FFF4DC;border:2px solid var(--amb);border-radius:10px;padding:12px 14px;margin:8px 0;font-weight:700}
+.reveal{background:#FFF4DC;border:3px solid var(--amb);border-radius:14px;padding:14px 18px;margin:12px 0;font-size:1.1rem}
+.ok{color:var(--grn);font-weight:800;background:var(--grnbg);border-radius:8px;padding:2px 8px;white-space:nowrap}
+.again{color:var(--red);font-weight:800;white-space:nowrap}
+.del{min-height:36px;padding:2px 10px;border-color:var(--line);font-weight:400}
+footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--line);padding:10px 18px;display:flex;justify-content:space-between;gap:10px;z-index:5}
+.time{display:inline-block;background:var(--amb);color:#fff;border-radius:999px;padding:2px 12px;font-size:.9rem;font-weight:700;margin-left:8px;vertical-align:middle}
+#printout{display:none}
+@media print{
+  header,nav,footer,main{display:none!important}
+  #printout{display:block;font-size:12pt;padding:0 6mm;color:#000}
+  #printout h1{font-size:18pt;margin:0 0 4pt}#printout h2{font-size:13pt;margin:12pt 0 3pt;color:#000;border-bottom:1.5pt solid #000}
+  #printout p{margin:3pt 0}#printout .q{font-weight:700}#printout .a{margin:0 0 5pt 10pt;white-space:pre-wrap}
+  #printout table{font-size:11pt;margin:4pt 0}#printout th,#printout td{border:1pt solid #000;padding:3pt 6pt}
+  #printout thead th{position:static;background:#ddd;color:#000}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <div class="grp" id="grp"></div>
+  <button id="langBtn" type="button"></button>
+</header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<footer><button id="back" type="button"></button><button id="next" class="pri" type="button"></button></footer>
+<div id="printout"></div>
+
+<script>
+"use strict";
+/* ---------- text: [English, Español] ---------- */
+const L={
+title:["Tree Growth Investigation Lab","Laboratorio: El crecimiento de los árboles"],
+langBtn:["Español","English"],
+period:["Period","Periodo"],student:["Student","Estudiante"],
+back:["Back","Atrás"],next:["Next","Siguiente"],
+n1:["Three Reads","Tres lecturas"],n2:["Explore","Explorar"],n3:["Park Challenge","Reto del parque"],n4:["Recommend","Recomendar"],n5:["Exit Ticket","Boleto de salida"],
+min:["min","min"],
+s1h:["Three Reads: understand the situation","Tres lecturas: entiende la situación"],
+story:["Charles and Amy each plant a tree in the park on the same day. Charles plants a young tree that is already <b>3 feet</b> tall. It grows <b>1.5 feet every year</b>. Amy plants a seed. Her tree starts at <b>0 feet</b> and grows <b>1.75 feet every year</b>.","Charles y Amy plantan cada uno un árbol en el parque el mismo día. Charles planta un árbol joven que ya mide <b>3 pies</b> de alto. Crece <b>1.5 pies cada año</b>. Amy planta una semilla. Su árbol empieza en <b>0 pies</b> y crece <b>1.75 pies cada año</b>."],
+storyQ:["When will the two trees be the same height?","¿Cuándo tendrán los dos árboles la misma altura?"],
+src:["Problem 6-21, Planting Trees (Lesson 6.1.3)","Problema 6-21, Plantando árboles (Lección 6.1.3)"],
+r1:["1st Read. What is this situation about? Use NO numbers.","1ª lectura. ¿De qué trata esta situación? NO uses números."],
+r1p:["This problem is about ...","Este problema trata de ..."],
+r2:["2nd Read. What quantities can you count or measure? Give the units.","2ª lectura. ¿Qué cantidades puedes contar o medir? Da las unidades."],
+r2p:["Example: height of each tree, in feet ...","Ejemplo: la altura de cada árbol, en pies ..."],
+r3:["3rd Read. What are you trying to find out?","3ª lectura. ¿Qué estás tratando de averiguar?"],
+r3p:["We are trying to find ...","Estamos tratando de encontrar ..."],
+predH:["Predict before you see the graph","Predice antes de ver la gráfica"],
+predQ:["Will Amy's tree ever catch Charles's tree?","¿Alcanzará el árbol de Amy al árbol de Charles?"],
+yes:["Yes","Sí"],no:["No","No"],
+predYear:["If yes, about what year?","Si dices que sí, ¿más o menos en qué año?"],
+predWhy:["Why do you think so?","¿Por qué piensas eso?"],
+needPred:["Go back to screen 1 and make your prediction first. The graph opens after you predict.","Regresa a la pantalla 1 y haz tu predicción primero. La gráfica se abre después de predecir."],
+s2h:["Explore the original problem","Explora el problema original"],
+s2i:["Click or drag on the graph, or click a table row, to read the heights for any year. You decide where to look.","Haz clic o arrastra en la gráfica, o haz clic en una fila de la tabla, para leer las alturas en cualquier año. Tú decides dónde mirar."],
+charles:["Charles","Charles"],amy:["Amy","Amy"],
+xax:["Time (years)","Tiempo (años)"],yax:["Height (feet)","Altura (pies)"],
+year:["Year","Año"],ft:["ft","pies"],ftyr:["ft/year","pies/año"],
+cH:["Charles (ft)","Charles (pies)"],aH:["Amy (ft)","Amy (pies)"],
+tstep:["Table step:","Paso de la tabla:"],y1:["1 year","1 año"],yh:["½ year","½ año"],
+roNone:["Click the graph to inspect a year.","Haz clic en la gráfica para revisar un año."],
+ro:["Year {x}: Charles's tree is {c} ft. Amy's tree is {a} ft.","Año {x}: el árbol de Charles mide {c} pies. El árbol de Amy mide {a} pies."],
+goalLbl:["Year 10 goal","Meta: año 10"],
+estH:["Your estimate from the graph and table","Tu estimación con la gráfica y la tabla"],
+estY:["The trees look the same height at year ...","Los árboles parecen tener la misma altura en el año ..."],
+estF:["... and the height is about (feet)","... y la altura es más o menos (pies)"],
+chk:["Check Intersection","Revisar la intersección"],
+chkNeed:["Enter your estimate to unlock the check.","Escribe tu estimación para activar el botón."],
+rev:["The lines cross at (12, 21). After <b>12 years</b>, both trees are <b>21 feet</b> tall.","Las líneas se cruzan en (12, 21). Después de <b>12 años</b>, los dos árboles miden <b>21 pies</b>."],
+revYes:["You predicted YES, Amy's tree would catch up.","Predijiste que SÍ, el árbol de Amy lo alcanzaría."],
+revNo:["You predicted NO, Amy's tree would not catch up. Look at the graph again.","Predijiste que NO lo alcanzaría. Mira la gráfica otra vez."],
+revYr:["Your predicted year: {p}. Actual year: 12. Difference: {d} years.","Tu año predicho: {p}. Año real: 12. Diferencia: {d} años."],
+revEst:["Your graph estimate: year {y}, {f} ft.","Tu estimación con la gráfica: año {y}, {f} pies."],
+refl:["How close was your prediction? What would you change about your thinking?","¿Qué tan cerca estuvo tu predicción? ¿Qué cambiarías de tu forma de pensar?"],
+s3h:["The Park Challenge","El reto del parque"],
+s3story:["New rule from the park: Amy's tree must be <b>as tall as Charles's tree within 10 years</b>. Amy can pick a different kind of tree with a different growth rate. Charles's tree stays the same.","Nueva regla del parque: el árbol de Amy debe ser <b>tan alto como el de Charles en 10 años o menos</b>. Amy puede escoger otro tipo de árbol con otra tasa de crecimiento. El árbol de Charles no cambia."],
+s3i:["Move the slider. Test at least 3 growth rates. Record what YOU see for each one.","Mueve el control. Prueba por lo menos 3 tasas de crecimiento. Anota lo que TÚ ves en cada una."],
+rateLbl:["Amy's growth rate","Tasa de crecimiento de Amy"],
+recH:["Record this trial","Anota esta prueba"],
+recRate:["Rate being tested:","Tasa que estás probando:"],
+recWhen:["When are the trees the same height? (year, or \"never\", or \"off the graph\")","¿Cuándo tienen la misma altura? (año, o \"nunca\", o \"fuera de la gráfica\")"],
+recMeet:["Does it meet the 10-year goal?","¿Cumple la meta de 10 años?"],
+recHow:["How do you know? (graph or table)","¿Cómo lo sabes? (gráfica o tabla)"],
+recBtn:["Record trial","Anotar prueba"],
+recNeed:["Fill in when they meet, and choose Yes or No.","Escribe cuándo se alcanzan y escoge Sí o No."],
+trH:["Our trials","Nuestras pruebas"],
+trNone:["No trials yet.","Todavía no hay pruebas."],
+trRate:["Rate","Tasa"],trWhen:["Same height at","Misma altura en"],trMeet:["Meets goal?","¿Cumple?"],trHow:["How we know","Cómo lo sabemos"],trChk:["Check","Revisión"],
+del:["Delete","Borrar"],
+chkTr:["Check our trials","Revisar nuestras pruebas"],
+chkTrNeed:["Record at least 3 trials to unlock the check. ({n} of 3)","Anota por lo menos 3 pruebas para activar la revisión. ({n} de 3)"],
+agree:["agrees","correcto"],lookAgain:["look again","mira otra vez"],
+s3pat:["What pattern do you notice? What is the slowest rate that still works?","¿Qué patrón notas? ¿Cuál es la tasa más lenta que todavía funciona?"],
+s4h:["Make a recommendation","Hagan una recomendación"],
+s4i:["Your group of three picks ONE growth rate for the park. The app will not pick for you. Everyone writes.","Su grupo de tres escoge UNA tasa de crecimiento para el parque. La app no escoge por ustedes. Todos escriben."],
+recRateQ:["Our chosen growth rate (ft/year)","Nuestra tasa escogida (pies/año)"],
+recTimeQ:["The trees meet after (years)","Los árboles se alcanzan después de (años)"],
+evT:["Evidence from the table","Evidencia de la tabla"],
+evTp:["At year __, Charles's tree is __ ft and Amy's tree is __ ft ...","En el año __, el árbol de Charles mide __ pies y el de Amy mide __ pies ..."],
+evG:["Evidence from the graph","Evidencia de la gráfica"],
+evGp:["The lines cross at ( __ , __ ), which is left of / on the year 10 line ...","Las líneas se cruzan en ( __ , __ ), que está a la izquierda de / sobre la línea del año 10 ..."],
+rej:["One rate we rejected","Una tasa que rechazamos"],
+rejWhy:["Why we rejected it","Por qué la rechazamos"],
+whyBest:["Why is your rate a good choice for the park?","¿Por qué su tasa es una buena opción para el parque?"],
+partH:["Each person adds one sentence","Cada persona agrega una oración"],
+partP:["I agree with our choice because ...","Estoy de acuerdo con nuestra decisión porque ..."],
+showTr:["Our trials (from screen 3)","Nuestras pruebas (de la pantalla 3)"],
+s5h:["Independent Exit Ticket","Boleto de salida individual"],
+s5i:["Work alone. Use your own words.","Trabaja solo. Usa tus propias palabras."],
+exName:["Your name","Tu nombre"],
+e1:["1. In the original problem the lines cross at (12, 21). What does that point mean for the two trees?","1. En el problema original las líneas se cruzan en (12, 21). ¿Qué significa ese punto para los dos árboles?"],
+e2:["2. Choose a growth rate for Amy that meets the 10-year goal (ft/year).","2. Escoge una tasa de crecimiento para Amy que cumpla la meta de 10 años (pies/año)."],
+e3:["3. Support your choice with the graph or the table.","3. Apoya tu decisión con la gráfica o la tabla."],
+e4:["4. Write an equation that shows when the trees are the same height at your rate. Show its solution.","4. Escribe una ecuación que muestre cuándo los árboles tienen la misma altura con tu tasa. Muestra la solución."],
+e4p:["3 + 1.5x = ...","3 + 1.5x = ..."],
+e5:["5. Explain why a growth rate of 1.5 ft/year would NEVER let Amy's tree catch Charles's tree.","5. Explica por qué con una tasa de 1.5 pies/año el árbol de Amy NUNCA alcanzaría al de Charles."],
+tool:["Open the graph and table tool","Abrir la herramienta de gráfica y tabla"],
+outH:["Turn in your work","Entrega tu trabajo"],
+print:["Print responses","Imprimir respuestas"],dl:["Download text file","Descargar archivo de texto"],copy:["Copy text","Copiar texto"],copied:["Copied!","¡Copiado!"],
+reset:["Start over (new group)","Empezar de nuevo (grupo nuevo)"],reset2:["Click again to erase everything","Haz clic otra vez para borrar todo"],
+saved:["Your work is saved on this Chromebook until you start over.","Tu trabajo se guarda en esta Chromebook hasta que empieces de nuevo."],
+group:["Group","Grupo"],pred:["Prediction","Predicción"],blank:["(blank)","(en blanco)"],
+eqC:["C(x) = 3 + 1.5x","C(x) = 3 + 1.5x"]
+};
+
+/* ---------- state ---------- */
+const KEY="treelab-v1";
+let S={lang:"en",step:1,f:{},revealed:false,rate:175,rate5:175,trials:[],draft:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&typeof s==="object")S=Object.assign(S,s);}catch(e){}
+let saveT=null;
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}},250);}
+const t=(k,v)=>{let s=(L[k]||[k,k])[S.lang==="es"?1:0];if(v)for(const q in v)s=s.replace("{"+q+"}",v[q]);return s;};
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $=q=>document.querySelector(q);
+
+/* ---------- the math (rates kept as whole hundredths to avoid rounding errors) ---------- */
+const C=x=>3+1.5*x;                       // Charles: C(x) = 3 + 1.5x
+const A=(r100,x)=>r100*x/100;             // Amy:     A(x) = r x
+const meetTime=r100=>r100>150?300/(r100-150):null;   // x = 3 / (r - 1.5); null means never
+const meetsGoal=r100=>r100>=180;          // within 10 years exactly when r >= 1.8
+const fmt=n=>{const s=(Math.round(n*100)/100).toFixed(2);return s.replace(/\.?0+$/,"");};
+const rstr=r100=>(r100/100).toFixed(2);
+
+/* ---------- form helpers ---------- */
+const ta=(k,label,ph,rows)=>`<label class="fld"><span>${label}</span><textarea data-f="${k}" rows="${rows||2}" placeholder="${esc(ph||"")}">${esc(S.f[k]||"")}</textarea></label>`;
+const inp=(k,label,ph,mode)=>`<label class="fld"><span>${label}</span><input type="text" ${mode?`inputmode="${mode}"`:""} data-f="${k}" value="${esc(S.f[k]||"")}" placeholder="${esc(ph||"")}"></label>`;
+const yn=(k,cur)=>`<div class="choice">${["yes","no"].map(v=>`<button type="button" data-yn="${k}" data-v="${v}" class="${cur===v?"on":""}">${t(v)}</button>`).join("")}</div>`;
+
+/* ---------- graph + table explorer ---------- */
+const EX={};   // per-explorer view state: inspected x and table step
+const G={W:626,H:566,ml:66,mt:18,bx:27,nx:20,ny:18,yper:2};
+const px=x=>G.ml+x*G.bx, py=y=>G.mt+G.ny*G.bx-(y/G.yper)*G.bx;
+function exHTML(id,o){
+  EX[id]=Object.assign({x:null,step:1},EX[id]||{},{o});
+  const r=o.rate();
+  return `<div class="ex" data-ex="${id}">
+  ${o.slider?`<div class="slider"><div class="row" style="justify-content:space-between"><b>${t("rateLbl")}</b><span class="val" data-val></span></div>
+    <div class="ctl"><button type="button" data-nudge="-5" aria-label="-0.05">&minus;</button><input type="range" min="100" max="250" step="5" value="${r}" data-rate aria-label="${t("rateLbl")}"><button type="button" data-nudge="5" aria-label="+0.05">+</button></div>
+    <div class="ends"><span>1.00 ${t("ftyr")}</span><span>2.50 ${t("ftyr")}</span></div></div>`:""}
+  <div class="exgrid"><div>
+    <div class="legend"><span><i style="background:var(--ind)"></i>${t("charles")}: C(x) = 3 + 1.5x</span><span><i style="background:var(--red)"></i>${t("amy")}: <span data-eq></span></span></div>
+    <svg class="graph" viewBox="0 0 ${G.W} ${G.H}" role="img" aria-label="graph"></svg>
+    <div class="readout" data-ro></div>
+  </div><div>
+    <div class="row" style="margin-bottom:8px"><b>${t("tstep")}</b><span class="seg"><button type="button" data-step="1">${t("y1")}</button><button type="button" data-step="0.5">${t("yh")}</button></span></div>
+    <div class="tblwrap"><table class="vt"><thead><tr><th>${t("year")}</th><th class="c">${t("cH")}</th><th class="a">${t("aH")}</th></tr></thead><tbody></tbody></table></div>
+  </div></div></div>`;
+}
+function drawEx(id,scroll){
+  const st=EX[id],o=st.o,root=document.querySelector(`[data-ex="${id}"]`);if(!root)return;
+  const r=o.rate(),x0=px(0),y0=py(0),x1=px(G.nx),yT=py(G.ny*G.yper),ymax=G.ny*G.yper;
+  const v=root.querySelector("[data-val]");if(v)v.textContent=rstr(r)+" "+t("ftyr");
+  root.querySelector("[data-eq]").textContent="A(x) = "+rstr(r)+"x";
+  root.querySelectorAll("[data-step]").forEach(b=>b.classList.toggle("on",+b.dataset.step===st.step));
+  let s="";
+  for(let i=0;i<=G.nx;i++)s+=`<line x1="${px(i)}" y1="${y0}" x2="${px(i)}" y2="${yT}" stroke="#d5d8e6" stroke-width="1"/>`;
+  for(let j=0;j<=G.ny;j++)s+=`<line x1="${x0}" y1="${py(j*2)}" x2="${x1}" y2="${py(j*2)}" stroke="#d5d8e6" stroke-width="1"/>`;
+  // axes with arrowheads
+  s+=`<line x1="${x0}" y1="${y0}" x2="${x1+10}" y2="${y0}" stroke="#14182b" stroke-width="2.5"/><path d="M${x1+16} ${y0}l-10 -6v12z" fill="#14182b"/>`;
+  s+=`<line x1="${x0}" y1="${y0}" x2="${x0}" y2="${yT-8}" stroke="#14182b" stroke-width="2.5"/><path d="M${x0} ${yT-14}l-6 10h12z" fill="#14182b"/>`;
+  for(let i=2;i<=G.nx;i+=2)s+=`<text x="${px(i)}" y="${y0+22}" font-size="18" text-anchor="middle" font-weight="700">${i}</text>`;
+  for(let j=4;j<=ymax;j+=4)s+=`<text x="${x0-9}" y="${py(j)+6}" font-size="18" text-anchor="end" font-weight="700">${j}</text>`;
+  s+=`<text x="${(x0+x1)/2}" y="${G.H-8}" font-size="19" text-anchor="middle" font-weight="700">${t("xax")}</text>`;
+  s+=`<text transform="translate(20 ${(y0+yT)/2}) rotate(-90)" font-size="19" text-anchor="middle" font-weight="700">${t("yax")}</text>`;
+  // goal line
+  if(o.goal)s+=`<line x1="${px(10)}" y1="${y0}" x2="${px(10)}" y2="${yT}" stroke="#D98A00" stroke-width="3.5" stroke-dasharray="10 7"/><text x="${px(10)+7}" y="${yT+18}" font-size="16" font-weight="700" fill="#9a6200" stroke="#fff" stroke-width="4" paint-order="stroke">${t("goalLbl")}</text>`;
+  // Charles (fixed), Amy (adjustable), both clipped to the window
+  s+=`<line x1="${px(0)}" y1="${py(3)}" x2="${px(20)}" y2="${py(C(20))}" stroke="#1E2761" stroke-width="4.5" stroke-linecap="round"/>`;
+  const xe=Math.min(G.nx,ymax*100/r);
+  s+=`<line x1="${px(0)}" y1="${py(0)}" x2="${px(xe)}" y2="${py(A(r,xe))}" stroke="#C8102E" stroke-width="4.5" stroke-linecap="round"/>`;
+  const halo=`stroke="#fff" stroke-width="5" paint-order="stroke"`;
+  s+=`<text x="${px(0.3)}" y="${py(9.2)}" font-size="18" font-weight="800" fill="#1E2761" ${halo}>${t("charles")}</text>`;
+  s+=`<text x="${px(6)}" y="${py(A(r,5)-3.2)}" font-size="18" font-weight="800" fill="#C8102E" ${halo}>${t("amy")}</text>`;
+  // inspector
+  if(st.x!=null){const x=st.x,c=C(x),a=A(r,x);
+    s+=`<line x1="${px(x)}" y1="${y0}" x2="${px(x)}" y2="${yT}" stroke="#D98A00" stroke-width="2"/>`;
+    if(c<=ymax)s+=`<circle cx="${px(x)}" cy="${py(c)}" r="7" fill="#1E2761" stroke="#fff" stroke-width="2"/>`;
+    if(a<=ymax)s+=`<circle cx="${px(x)}" cy="${py(a)}" r="7" fill="#C8102E" stroke="#fff" stroke-width="2"/>`;}
+  // intersection marker only after students ask for it
+  if(o.reveal&&o.reveal()){const m=meetTime(r);if(m!=null&&m<=G.nx&&C(m)<=ymax)
+    s+=`<circle cx="${px(m)}" cy="${py(C(m))}" r="12" fill="none" stroke="#D98A00" stroke-width="4"/><text x="${px(m)+16}" y="${py(C(m))+22}" font-size="19" font-weight="800" fill="#9a6200" ${halo}>(${fmt(m)}, ${fmt(C(m))})</text>`;}
+  root.querySelector("svg").innerHTML=s;
+  root.querySelector("[data-ro]").textContent=st.x==null?t("roNone"):t("ro",{x:fmt(st.x),c:fmt(C(st.x)),a:fmt(A(r,st.x))});
+  let rows="";
+  for(let x=0;x<=G.nx+1e-9;x+=st.step)rows+=`<tr data-x="${x}" class="${st.x===x?"sel":""}${o.goal&&x===10?" goal":""}"><td>${fmt(x)}</td><td>${fmt(C(x))}</td><td>${fmt(A(r,x))}</td></tr>`;
+  const tb=root.querySelector("tbody");tb.innerHTML=rows;
+  if(scroll){const sel=tb.querySelector("tr.sel"),w=root.querySelector(".tblwrap");if(sel)w.scrollTop=Math.max(0,sel.offsetTop-w.clientHeight/2);}
+}
+function exPoint(id,ev){
+  const svg=ev.currentTarget,b=svg.getBoundingClientRect();
+  let x=((ev.clientX-b.left)/b.width*G.W-G.ml)/G.bx;
+  x=Math.max(0,Math.min(G.nx,Math.round(x*4)/4));
+  if(EX[id].x!==x){EX[id].x=x;drawEx(id,true);}
+}
+function wireEx(){
+  document.querySelectorAll("[data-ex]").forEach(root=>{
+    const id=root.dataset.ex,st=EX[id],svg=root.querySelector("svg");
+    svg.addEventListener("pointerdown",e=>{exPoint(id,e);try{svg.setPointerCapture(e.pointerId);}catch(_){}} );
+    svg.addEventListener("pointermove",e=>{if(e.buttons)exPoint(id,e);});
+    root.querySelector("tbody").addEventListener("click",e=>{const tr=e.target.closest("tr");if(tr){st.x=+tr.dataset.x;drawEx(id);}});
+    root.querySelectorAll("[data-step]").forEach(b=>b.addEventListener("click",()=>{st.step=+b.dataset.step;drawEx(id,true);}));
+    const sl=root.querySelector("[data-rate]");
+    if(sl){const set=v=>{v=Math.max(100,Math.min(250,Math.round(v/5)*5));st.o.setRate(v);sl.value=v;save();drawEx(id);if(st.o.onRate)st.o.onRate();};
+      sl.addEventListener("input",()=>set(+sl.value));
+      root.querySelectorAll("[data-nudge]").forEach(b=>b.addEventListener("click",()=>set(st.o.rate()+(+b.dataset.nudge))));}
+    drawEx(id);
+  });
+}
+
+/* ---------- screens ---------- */
+const STEPS=[["n1",7],["n2",10],["n3",15],["n4",10],["n5",8]];
+function trialsTable(edit){
+  if(!S.trials.length)return `<p>${t("trNone")}</p>`;
+  return `<div class="tblwrap" style="max-height:none"><table><thead><tr><th>#</th><th>${t("trRate")}</th><th>${t("trWhen")}</th><th>${t("trMeet")}</th><th>${t("trHow")}</th>${edit?`<th>${t("trChk")}</th><th></th>`:""}</tr></thead><tbody>${
+  S.trials.map((q,i)=>`<tr><td>${i+1}</td><td><b>${rstr(q.r)}</b> ${t("ftyr")}</td><td>${esc(q.when)}</td><td>${t(q.meet)}</td><td style="text-align:left">${esc(q.how)}</td>${edit?`<td>${q.chk?((q.meet==="yes")===meetsGoal(q.r)?`<span class="ok">&#10003; ${t("agree")}</span>`:`<span class="again">&#8635; ${t("lookAgain")}</span>`):""}</td><td><button type="button" class="del" data-del="${i}">${t("del")}</button></td>`:""}</tr>`).join("")}</tbody></table></div>`;
+}
+function screen(n){
+  const head=k=>`<h2>${t(k)}<span class="time">${STEPS[n-1][1]} ${t("min")}</span></h2>`;
+  if(n===1)return head("s1h")+`
+    <div class="card story"><p>${t("story")}</p><p><b>${t("storyQ")}</b></p><small>${t("src")}</small></div>
+    <div class="card">${ta("r1",t("r1"),t("r1p"))}${ta("r2",t("r2"),t("r2p"))}${ta("r3",t("r3"),t("r3p"))}</div>
+    <div class="card"><h3>${t("predH")}</h3><p><b>${t("predQ")}</b></p>${yn("pred",S.f.pred)}
+      <div class="row">${inp("predYear",t("predYear"),"","decimal")}</div>${ta("predWhy",t("predWhy"))}</div>`;
+  if(n===2){
+    if(!S.f.pred)return head("s2h")+`<div class="warn">${t("needPred")}</div>`;
+    return head("s2h")+`<div class="note">${t("s2i")}</div>
+    <div class="card">${exHTML("e2",{rate:()=>175,reveal:()=>S.revealed})}</div>
+    <div class="card"><h3>${t("estH")}</h3><div class="row">${inp("estY",t("estY"),"","decimal")}${inp("estF",t("estF"),"","decimal")}</div>
+      <button type="button" class="amb" id="chk">${t("chk")}</button> <span id="chkMsg"></span>
+      <div id="rev"></div></div>`;
+  }
+  if(n===3)return head("s3h")+`
+    <div class="card story"><p>${t("s3story")}</p></div><div class="note">${t("s3i")}</div>
+    <div class="card">${exHTML("e3",{slider:true,goal:true,rate:()=>S.rate,setRate:v=>S.rate=v,onRate:()=>{const e=$("#curRate");if(e)e.textContent=rstr(S.rate)+" "+t("ftyr");}})}</div>
+    <div class="card"><h3>${t("recH")}</h3><p>${t("recRate")} <b id="curRate" style="color:var(--red);font-size:1.3rem">${rstr(S.rate)} ${t("ftyr")}</b></p>
+      <label class="fld"><span>${t("recWhen")}</span><input type="text" data-d="when" value="${esc(S.draft.when||"")}"></label>
+      <div class="fld"><span>${t("recMeet")}</span>${yn("dmeet",S.draft.meet)}</div>
+      <label class="fld"><span>${t("recHow")}</span><input type="text" data-d="how" value="${esc(S.draft.how||"")}"></label>
+      <button type="button" class="pri" id="rec">${t("recBtn")}</button> <span id="recMsg" class="again"></span></div>
+    <div class="card"><h3>${t("trH")}</h3><div id="trials"></div>
+      <p><button type="button" class="amb" id="chkTr">${t("chkTr")}</button> <span id="chkTrMsg"></span></p>
+      ${ta("pattern",t("s3pat"))}</div>`;
+  if(n===4)return head("s4h")+`<div class="note">${t("s4i")}</div>
+    <div class="card"><h3>${t("showTr")}</h3>${trialsTable(false)}</div>
+    <div class="card"><div class="row">${inp("recRate",t("recRateQ"),"","decimal")}${inp("recTime",t("recTimeQ"),"","decimal")}</div>
+      <div class="two">${ta("evT",t("evT"),t("evTp"),3)}${ta("evG",t("evG"),t("evGp"),3)}</div>
+      <div class="row">${inp("rejRate",t("rej"),"","decimal")}</div>${ta("rejWhy",t("rejWhy"))}${ta("whyBest",t("whyBest"))}</div>
+    <div class="card"><h3>${t("partH")}</h3>${[1,2,3].map(i=>ta("part"+i,esc(S.f["n"+i]||t("student")+" "+i),t("partP"),2)).join("")}</div>`;
+  return head("s5h")+`<div class="note">${t("s5i")}</div>
+    <div class="card">${inp("exName",t("exName"))}${ta("e1",t("e1"),"",3)}<div class="row">${inp("e2",t("e2"),"","decimal")}</div>${ta("e3",t("e3"),"",3)}${ta("e4",t("e4"),t("e4p"),3)}${ta("e5",t("e5"),"",3)}</div>
+    <details class="card"><summary style="font-weight:700;cursor:pointer;font-size:1.1rem">${t("tool")}</summary><div style="margin-top:12px">${exHTML("e5",{slider:true,goal:true,rate:()=>S.rate5,setRate:v=>S.rate5=v})}</div></details>
+    <div class="card"><h3>${t("outH")}</h3><div class="row"><button type="button" class="pri" id="print">${t("print")}</button><button type="button" id="dl">${t("dl")}</button><button type="button" id="copy">${t("copy")}</button></div>
+      <p><small>${t("saved")}</small></p><button type="button" class="del" id="reset">${t("reset")}</button></div>`;
+}
+
+/* ---------- screen behavior ---------- */
+function showReveal(){
+  const el=$("#rev");if(!el)return;
+  if(!S.revealed){el.innerHTML="";return;}
+  let h=`<div class="reveal"><p>${t("rev")}</p><p>${t(S.f.pred==="yes"?"revYes":"revNo")}</p>`;
+  const p=parseFloat(S.f.predYear);
+  if(S.f.pred==="yes"&&isFinite(p))h+=`<p>${t("revYr",{p:fmt(p),d:fmt(Math.abs(p-12))})}</p>`;
+  h+=`<p>${t("revEst",{y:esc(S.f.estY||"?"),f:esc(S.f.estF||"?")})}</p></div>`+ta("refl",t("refl"),"",3);
+  el.innerHTML=h;
+}
+function showTrials(){
+  const el=$("#trials");if(!el)return;el.innerHTML=trialsTable(true);
+  const n=S.trials.length,b=$("#chkTr");b.disabled=n<3;$("#chkTrMsg").textContent=n<3?t("chkTrNeed",{n}):"";
+}
+function chkState(){const b=$("#chk");if(!b)return;const ok=(S.f.estY||"").trim()&&(S.f.estF||"").trim();b.disabled=!ok||S.revealed;$("#chkMsg").textContent=ok?"":t("chkNeed");}
+function render(){
+  document.documentElement.lang=S.lang;document.title=t("title");
+  $("#title").textContent=t("title");$("#langBtn").textContent=t("langBtn");
+  $("#grp").innerHTML=`<input class="per" data-f="period" placeholder="${t("period")}" value="${esc(S.f.period||"")}" aria-label="${t("period")}">`+[1,2,3].map(i=>`<input data-f="n${i}" placeholder="${t("student")} ${i}" value="${esc(S.f["n"+i]||"")}" aria-label="${t("student")} ${i}">`).join("");
+  $("#nav").innerHTML=STEPS.map((s,i)=>`<button type="button" data-go="${i+1}" class="${S.step===i+1?"on":""}"><b>${i+1}</b>${t(s[0])}<small>${s[1]} ${t("min")}</small></button>`).join("");
+  $("#main").innerHTML=screen(S.step);
+  $("#back").textContent="← "+t("back");$("#next").textContent=t("next")+" →";
+  $("#back").disabled=S.step===1;$("#next").style.visibility=S.step===5?"hidden":"visible";
+  wireEx();showReveal();showTrials();chkState();
+}
+function go(n){S.step=Math.max(1,Math.min(5,n));save();render();window.scrollTo(0,0);}
+
+document.addEventListener("input",e=>{
+  const el=e.target;
+  if(el.dataset.f){S.f[el.dataset.f]=el.value;save();chkState();}
+  else if(el.dataset.d){S.draft[el.dataset.d]=el.value;save();}
+});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.go)return go(+b.dataset.go);
+  if(b.id==="back")return go(S.step-1);
+  if(b.id==="next")return go(S.step+1);
+  if(b.id==="langBtn"){S.lang=S.lang==="es"?"en":"es";save();return render();}
+  if(b.dataset.yn){
+    const k=b.dataset.yn,v=b.dataset.v;
+    if(k==="dmeet")S.draft.meet=v;else S.f[k]=v;
+    b.parentElement.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));return save();
+  }
+  if(b.id==="chk"){S.revealed=true;save();drawEx("e2");showReveal();return chkState();}
+  if(b.id==="rec"){
+    const w=(S.draft.when||"").trim();
+    if(!w||!S.draft.meet){$("#recMsg").textContent=t("recNeed");return;}
+    S.trials.push({r:S.rate,when:w,meet:S.draft.meet,how:(S.draft.how||"").trim(),chk:false});
+    S.draft={};save();return render();
+  }
+  if(b.dataset.del!=null){S.trials.splice(+b.dataset.del,1);save();return showTrials();}
+  if(b.id==="chkTr"){S.trials.forEach(q=>q.chk=true);save();return showTrials();}
+  if(b.id==="print"){$("#printout").innerHTML=reportHTML();return window.print();}
+  if(b.id==="dl"){
+    const blob=new Blob([reportText()],{type:"text/plain;charset=utf-8"}),a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);a.download="tree-lab-"+((S.f.exName||S.f.n1||"responses").trim().replace(/[^\w\-]+/g,"_")||"responses")+".txt";
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);return;
+  }
+  if(b.id==="copy"){const done=()=>{b.textContent=t("copied");};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(reportText()).then(done,()=>{});return;}
+  if(b.id==="reset"){
+    if(b.dataset.arm){try{localStorage.removeItem(KEY);}catch(_){}
+      S={lang:S.lang,step:1,f:{},revealed:false,rate:175,rate5:175,trials:[],draft:{}};for(const k in EX)delete EX[k];return go(1);}
+    b.dataset.arm="1";b.textContent=t("reset2");b.style.borderColor="var(--red)";b.style.color="var(--red)";
+  }
+});
+
+/* ---------- export ---------- */
+function report(){
+  const v=k=>(S.f[k]||"").trim()||t("blank"),strip=k=>t(k).replace(/<[^>]+>/g,"");
+  const secs=[];
+  secs.push([t("n1"),[[strip("r1"),v("r1")],[strip("r2"),v("r2")],[strip("r3"),v("r3")],[t("predQ"),S.f.pred?t(S.f.pred):t("blank")],[t("predYear"),v("predYear")],[t("predWhy"),v("predWhy")]]]);
+  secs.push([t("n2"),[[t("estY"),v("estY")],[t("estF"),v("estF")],[t("refl"),v("refl")]]]);
+  secs.push([t("n3"),S.trials.map((q,i)=>[`${t("trH")} ${i+1}: ${rstr(q.r)} ${t("ftyr")}`,`${t("trWhen")}: ${q.when} | ${t("trMeet")} ${t(q.meet)} | ${q.how}`]).concat([[t("s3pat"),v("pattern")]])]);
+  secs.push([t("n4"),[[t("recRateQ"),v("recRate")],[t("recTimeQ"),v("recTime")],[t("evT"),v("evT")],[t("evG"),v("evG")],[t("rej"),v("rejRate")],[t("rejWhy"),v("rejWhy")],[t("whyBest"),v("whyBest")]].concat([1,2,3].map(i=>[(S.f["n"+i]||t("student")+" "+i),v("part"+i)]))]);
+  secs.push([t("n5")+": "+v("exName"),[[t("e1"),v("e1")],[t("e2"),v("e2")],[t("e3"),v("e3")],[t("e4"),v("e4")],[t("e5"),v("e5")]]]);
+  const who=`${t("group")}: ${[1,2,3].map(i=>S.f["n"+i]).filter(Boolean).join(", ")||t("blank")}   ${t("period")}: ${v("period")}   ${new Date().toLocaleDateString()}`;
+  return {who,secs};
+}
+function reportText(){const r=report();return t("title")+"\n"+t("src")+"\n"+r.who+"\n"+r.secs.map(s=>"\n== "+s[0]+" ==\n"+s[1].map(q=>q[0]+"\n   "+q[1].replace(/\n/g,"\n   ")).join("\n")).join("\n")+"\n";}
+function reportHTML(){const r=report();return `<h1>${t("title")}</h1><p>${t("src")}</p><p><b>${esc(r.who)}</b></p>`+r.secs.map(s=>`<h2>${esc(s[0])}</h2>`+s[1].map(q=>`<p class="q">${esc(q[0])}</p><p class="a">${esc(q[1])}</p>`).join("")).join("");}
+
+render();
+</script>
+</body>
+</html>
