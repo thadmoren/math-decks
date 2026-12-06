@@ -190,8 +190,12 @@ print:["Print responses","Imprimir respuestas"],dl:["Download text file","Descar
 reset:["Start over (new group)","Empezar de nuevo (grupo nuevo)"],reset2:["Click again to erase everything","Haz clic otra vez para borrar todo"],
 saved:["Your work is saved on this Chromebook until you start over.","Tu trabajo se guarda en esta Chromebook hasta que empieces de nuevo."],
 group:["Group","Grupo"],pred:["Prediction","Predicción"],blank:["(blank)","(en blanco)"],
+submit:["Submit to teacher","Enviar al maestro"],sending:["Sending...","Enviando..."],sent:["Sent to your teacher at {t}. You can send again if you change an answer.","Enviado a tu maestro a las {t}. Puedes enviar otra vez si cambias una respuesta."],sendFail:["Not sent. Check the Wi-Fi and try again, or download the text file and turn it in.","No se envió. Revisa el Wi-Fi e intenta otra vez, o descarga el archivo de texto y entrégalo."],needName:["Type your name at the top of this screen first.","Primero escribe tu nombre al principio de esta pantalla."],
 eqC:["C(x) = 3 + 1.5x","C(x) = 3 + 1.5x"]
 };
+
+/* ---------- teacher setup: paste the Apps Script web app URL here to turn on the Submit button ---------- */
+const SUBMIT_URL="";
 
 /* ---------- state ---------- */
 const KEY="treelab-v1";
@@ -339,8 +343,8 @@ function screen(n){
   return head("s5h")+`<div class="note">${t("s5i")}</div>
     <div class="card">${inp("exName",t("exName"))}${ta("e1",t("e1"),"",3)}<div class="row">${inp("e2",t("e2"),"","decimal")}</div>${ta("e3",t("e3"),"",3)}${ta("e4",t("e4"),t("e4p"),3)}${ta("e5",t("e5"),"",3)}</div>
     <details class="card"><summary style="font-weight:700;cursor:pointer;font-size:1.1rem">${t("tool")}</summary><div style="margin-top:12px">${exHTML("e5",{slider:true,goal:true,rate:()=>S.rate5,setRate:v=>S.rate5=v})}</div></details>
-    <div class="card"><h3>${t("outH")}</h3><div class="row"><button type="button" class="pri" id="print">${t("print")}</button><button type="button" id="dl">${t("dl")}</button><button type="button" id="copy">${t("copy")}</button></div>
-      <p><small>${t("saved")}</small></p><button type="button" class="del" id="reset">${t("reset")}</button></div>`;
+    <div class="card"><h3>${t("outH")}</h3><div class="row">${SUBMIT_URL?`<button type="button" class="amb" id="submit">${t("submit")}</button>`:""}<button type="button" class="pri" id="print">${t("print")}</button><button type="button" id="dl">${t("dl")}</button><button type="button" id="copy">${t("copy")}</button></div>
+      <p id="subMsg" style="font-weight:700">${S.sentAt?t("sent",{t:esc(S.sentAt)}):""}</p><p><small>${t("saved")}</small></p><button type="button" class="del" id="reset">${t("reset")}</button></div>`;
 }
 
 /* ---------- screen behavior ---------- */
@@ -395,6 +399,7 @@ document.addEventListener("click",e=>{
   }
   if(b.dataset.del!=null){S.trials.splice(+b.dataset.del,1);save();return showTrials();}
   if(b.id==="chkTr"){S.trials.forEach(q=>q.chk=true);save();return showTrials();}
+  if(b.id==="submit")return submitWork(b);
   if(b.id==="print"){$("#printout").innerHTML=reportHTML();return window.print();}
   if(b.id==="dl"){
     const blob=new Blob([reportText()],{type:"text/plain;charset=utf-8"}),a=document.createElement("a");
@@ -405,10 +410,33 @@ document.addEventListener("click",e=>{
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(reportText()).then(done,()=>{});return;}
   if(b.id==="reset"){
     if(b.dataset.arm){try{localStorage.removeItem(KEY);}catch(_){}
-      S={lang:S.lang,step:1,f:{},revealed:false,rate:175,rate5:175,trials:[],draft:{}};for(const k in EX)delete EX[k];return go(1);}
+      S={lang:S.lang,step:1,f:{},revealed:false,rate:175,rate5:175,trials:[],draft:{},sentAt:""};for(const k in EX)delete EX[k];return go(1);}
     b.dataset.arm="1";b.textContent=t("reset2");b.style.borderColor="var(--red)";b.style.color="var(--red)";
   }
 });
+
+/* ---------- submit to the teacher's Google Sheet ---------- */
+const FIELDS=["period","n1","n2","n3","exName","r1","r2","r3","pred","predYear","predWhy","estY","estF","refl","pattern","recRate","recTime","evT","evG","rejRate","rejWhy","whyBest","part1","part2","part3","e1","e2","e3","e4","e5"];
+function payload(){
+  const d={lang:S.lang,sid:S.sid||(S.sid=Date.now().toString(36)+Math.random().toString(36).slice(2,7))};
+  FIELDS.forEach(k=>d[k]=(S.f[k]||"").trim());
+  d.trials=S.trials.map((q,i)=>`${i+1}) ${rstr(q.r)}: same height at ${q.when}; meets goal: ${q.meet}; ${q.how}`).join("\n");
+  d.trialCount=S.trials.length;
+  d.trialsCorrect=S.trials.filter(q=>(q.meet==="yes")===meetsGoal(q.r)).length;
+  const ok=v=>{const r=parseFloat(v);return isFinite(r)?(meetsGoal(Math.round(r*100))?"yes":"no"):"";};
+  d.groupRateOK=ok(d.recRate);d.exitRateOK=ok(d.e2);
+  return d;
+}
+function submitWork(b){
+  const msg=$("#subMsg");
+  if(!(S.f.exName||"").trim()){msg.textContent=t("needName");return;}
+  b.disabled=true;msg.textContent=t("sending");
+  fetch(SUBMIT_URL,{method:"POST",credentials:"omit",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload())})
+    .then(r=>r.text()).then(x=>{if(x.trim()!=="ok")throw new Error(x);
+      S.sentAt=new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});save();msg.textContent=t("sent",{t:S.sentAt});})
+    .catch(()=>{msg.textContent=t("sendFail");})
+    .then(()=>{b.disabled=false;});
+}
 
 /* ---------- export ---------- */
 function report(){
