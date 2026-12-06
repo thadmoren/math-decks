@@ -190,7 +190,7 @@ print:["Print responses","Imprimir respuestas"],dl:["Download text file","Descar
 reset:["Start over (new group)","Empezar de nuevo (grupo nuevo)"],reset2:["Click again to erase everything","Haz clic otra vez para borrar todo"],
 saved:["Your work is saved on this Chromebook until you start over.","Tu trabajo se guarda en esta Chromebook hasta que empieces de nuevo."],
 group:["Group","Grupo"],pred:["Prediction","Predicción"],blank:["(blank)","(en blanco)"],
-submit:["Submit to teacher","Enviar al maestro"],sending:["Sending...","Enviando..."],sent:["Sent to your teacher at {t}. You can send again if you change an answer.","Enviado a tu maestro a las {t}. Puedes enviar otra vez si cambias una respuesta."],sendFail:["Not sent. Check the Wi-Fi and try again, or download the text file and turn it in.","No se envió. Revisa el Wi-Fi e intenta otra vez, o descarga el archivo de texto y entrégalo."],needName:["Type your name at the top of this screen first.","Primero escribe tu nombre al principio de esta pantalla."],
+submit:["Submit to teacher","Enviar al maestro"],sending:["Sending...","Enviando..."],sent:["Sent to your teacher at {t}. You can send again if you change an answer.","Enviado a tu maestro a las {t}. Puedes enviar otra vez si cambias una respuesta."],sendFail:["Not sent. Check the Wi-Fi and try again. If it still does not send, tell your teacher.","No se envió. Revisa el Wi-Fi e intenta otra vez. Si todavía no se envía, avísale a tu maestro."],needName:["Type your name at the top of this screen first.","Primero escribe tu nombre al principio de esta pantalla."],
 eqC:["C(x) = 3 + 1.5x","C(x) = 3 + 1.5x"]
 };
 
@@ -343,7 +343,7 @@ function screen(n){
   return head("s5h")+`<div class="note">${t("s5i")}</div>
     <div class="card">${inp("exName",t("exName"))}${ta("e1",t("e1"),"",3)}<div class="row">${inp("e2",t("e2"),"","decimal")}</div>${ta("e3",t("e3"),"",3)}${ta("e4",t("e4"),t("e4p"),3)}${ta("e5",t("e5"),"",3)}</div>
     <details class="card"><summary style="font-weight:700;cursor:pointer;font-size:1.1rem">${t("tool")}</summary><div style="margin-top:12px">${exHTML("e5",{slider:true,goal:true,rate:()=>S.rate5,setRate:v=>S.rate5=v})}</div></details>
-    <div class="card"><h3>${t("outH")}</h3><div class="row">${SUBMIT_URL?`<button type="button" class="amb" id="submit">${t("submit")}</button>`:""}<button type="button" class="pri" id="print">${t("print")}</button><button type="button" id="dl">${t("dl")}</button><button type="button" id="copy">${t("copy")}</button></div>
+    <div class="card"><h3>${t("outH")}</h3><div class="row">${SUBMIT_URL?`<button type="button" class="pri" id="submit" style="font-size:1.2rem;min-height:56px;padding:10px 28px">${t("submit")}</button>`:""}</div>
       <p id="subMsg" style="font-weight:700">${S.sentAt?t("sent",{t:esc(S.sentAt)}):""}</p><p><small>${t("saved")}</small></p><button type="button" class="del" id="reset">${t("reset")}</button></div>`;
 }
 
