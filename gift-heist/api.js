@@ -24,6 +24,10 @@ function localApi(b) {
       if (!row || row.pin !== b.pin) return { err: 'pin' };
       row.state = b.state; row.sum = b.sum; row.updated = Date.now(); localPut(d); return { ok: 1, open: d.open };
     }
+    case 'rank': {
+      const list = (d.roster[b.period] || []).map(n => ({ n, g: ((d.saves[b.period + '|' + n] || {}).sum || {}).gifts || 0 })).sort((x, y) => y.g - x.g);
+      return { rank: list.findIndex(x => x.n === b.name) + 1, of: list.length, top: list.slice(0, 5) };
+    }
     case 't_all': {
       const out = [];
       for (const p of [5, 6]) for (const n of d.roster[p] || []) { const r = d.saves[p + '|' + n] || {}; out.push({ period: p, name: n, pin: !!r.pin, sum: r.sum || null, updated: r.updated || 0 }); }

@@ -61,13 +61,13 @@ function draw() {
   $('#stats').innerHTML = `<div class="stat"><b>${started.length} of ${st.length}</b>logged in</div><div class="stat"><b>${started.length ? Math.round(tot / started.length) : 0}</b>average gifts</div>` +
     STOPN.map(([id, nm]) => `<div class="stat"><b>${started.filter(s => s.sum.done[id] && s.sum.done[id][2]).length}</b>beat ${nm} boss</div>`).join('') +
     `<div class="stat"><b>${started.reduce((n, s) => n + s.sum.hints, 0)}</b>clues used</div>`;
-  const cols = [['period', 'Per'], ['name', 'Student'], ['gifts', '🎁 Gifts'], ...STOPN.map(([id, nm]) => [id, nm]), ['hints', 'Clues'], ['wrongs', 'Misses'], ['updated', 'Last seen'], ['', '']];
+  const cols = [['', '#'], ['period', 'Per'], ['name', 'Student'], ['gifts', 'Gifts'], ...STOPN.map(([id, nm]) => [id, nm]), ['hints', 'Clues'], ['coal', 'Coal'], ['updated', 'Last seen'], ['', '']];
   $('#head').innerHTML = ''; cols.forEach(([k, t]) => { const th = document.createElement('th'); th.textContent = t + (k && k === SORT ? (DIR < 0 ? ' ▼' : ' ▲') : ''); if (k) th.onclick = () => { DIR = SORT === k ? -DIR : (k === 'name' ? 1 : -1); SORT = k; draw(); }; $('#head').appendChild(th); });
   const R = $('#rows'); R.innerHTML = '';
-  st.forEach(s => {
+  st.forEach((s, ri) => {
     const tr = document.createElement('tr'), sm = s.sum, a = ago(s.updated);
     const cell = id => { if (!sm) return '<td class="idle">-</td>'; const d = sm.done[id] || [0, 1, 0, 0, 0]; return `<td title="houses ${d[0]}/${d[1]}, bonus ${d[3]}/${d[4]}"><span class="bar"><i style="width:${Math.round(100 * d[0] / d[1])}%"></i></span>${d[0]}/${d[1]} ${d[2] ? '⭐' : ''}${d[4] ? ' +' + d[3] : ''}</td>`; };
-    tr.innerHTML = `<td>${s.period}</td><td class="n">${sm ? sm.thief + ' ' : ''}${s.name}</td><td><b>${sm ? sm.gifts : '-'}</b></td>` + STOPN.map(([id]) => cell(id)).join('') + `<td>${sm ? sm.hints : '-'}</td><td>${sm ? sm.wrongs : '-'}</td><td class="${a[1]}">${a[0]}</td><td></td>`;
+    tr.innerHTML = `<td>${ri + 1}</td><td>${s.period}</td><td class="n">${s.name}${sm ? ' <small>(' + sm.thief.toLowerCase() + ')</small>' : ''}</td><td><b>${sm ? sm.gifts : '-'}</b></td>` + STOPN.map(([id]) => cell(id)).join('') + `<td>${sm ? sm.hints : '-'}</td><td>${sm ? (sm.coal || 0) : '-'}</td><td class="${a[1]}">${a[0]}</td><td></td>`;
     const td = tr.lastChild, mk = (t, fn) => { const b = document.createElement('button'); b.className = 'sm'; b.textContent = t; b.onclick = fn; td.appendChild(b); td.appendChild(document.createTextNode(' ')); };
     if (s.pin) mk('Reset PIN', async () => { if (confirm('Clear the PIN for ' + s.name + '? They make a new one next login.')) { await call('t_resetpin', { period: s.period, name: s.name }); load(); } });
     if (sm) mk('Wipe', async () => { if (confirm('Erase ALL progress for ' + s.name + '? This cannot be undone.')) { await call('t_reset', { period: s.period, name: s.name }); load(); } });
