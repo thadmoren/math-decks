@@ -94,7 +94,7 @@ const eon = (img, a) => mc('Even, odd, or neither?', EON, a,
 
 // ---------- the four stops ----------
 const STOPS = [
-{ id: 's1', name: 'DAYS 1 + 2', place: 'Candy Cane Lane', targets: 'Targets 1, 2, 3', boss: { name: 'SNOWMAN SENTRY', face: '⛄', shot: '❄️' },
+{ id: 's1', name: 'DAYS 1 + 2', place: 'Candy Cane Lane', targets: 'Targets 1, 2, 3', boss: { name: 'SNOWMAN SENTRY', art: 'snowman', shot: 6 },
   houses: [
   { id: 'a1', tag: 'TARGET 1 · 01', title: 'MATCH THE STORY', img: 'd1t1_1', wide: 1, intro: 'Ana drives away from home. She stops for gas. Then she drives even farther away, faster than before.', qs: [
     mc('Which graph matches?', ['GRAPH A', 'GRAPH B', 'GRAPH C'], 1, ['Going up = moving away. Flat = stopped. Going down = coming back.', 'She never comes back home. After the stop the line must be STEEPER.'], { keep: 1 })] },
@@ -153,7 +153,7 @@ const STOPS = [
   { id: 'cr5', tag: 'ROUND 2 · 05', title: 'BOSS LEVEL: ODD NUMBER', qs: [...ctsOdd(7, 10), ...ctsOdd(-3, 5)] },
   ] },
 
-{ id: 's2', name: 'DAY 3', place: 'Mistletoe Mile', targets: 'Target 4', boss: { name: 'GUARD REINDEER', face: '🦌', shot: '🔔' },
+{ id: 's2', name: 'DAY 3', place: 'Mistletoe Mile', targets: 'Target 4', boss: { name: 'GUARD REINDEER', art: 'reindeer', shot: 0 },
   houses: [
   { id: 'd1', tag: 'TARGET 4 · 01', title: 'HOW DID IT MOVE?', img: 'd3_1', intro: 'The dashed graph is y = x².', qs: moved('x²', -2, 3, ['y = (x + 2)² + 3', 'y = (x − 2)² + 3', 'y = (x + 2)² − 3', 'y = (x + 3)² − 2']) },
   { id: 'd2', tag: 'TARGET 4 · 02', title: 'WRITE THE EQUATION', img: 'd3_2', intro: 'The parent is y = |x|.', qs: [
@@ -186,7 +186,7 @@ const STOPS = [
     mc('Which equation is it?', ['y = (x + 2)³ + 1', 'y = (x − 2)³ + 1', 'y = (x + 2)³ − 1', 'y = (x + 1)³ − 2'], 0, ['Put h and k into y = (x − h)³ + k.', 'The h flips its sign inside. The k keeps its sign outside.'])] },
   ] },
 
-{ id: 's3', name: 'DAY 4', place: 'Tinsel Terrace', targets: 'Target 5', boss: { name: 'ELF CAPTAIN', face: '🧝', shot: '🍬' },
+{ id: 's3', name: 'DAY 4', place: 'Tinsel Terrace', targets: 'Target 5', boss: { name: 'ELF CAPTAIN', art: 'elf', shot: 2 },
   houses: [
   { id: 'e1', tag: 'TARGET 5 · 01', title: 'UNDO A SQUARE ROOT', qs: [sq(5), sq(11)] },
   { id: 'e2', tag: 'TARGET 5 · 02', title: 'TWO-STEP RADICAL', qs: [radical2(5, -1, 15)] },
@@ -204,7 +204,7 @@ const STOPS = [
   { id: 'er6', tag: 'ROUND 2 · 06', title: 'NO SOLUTION', qs: nosol(7, 2) },
   ] },
 
-{ id: 's4', name: 'DAY 5', place: 'North Star Square', targets: 'Target 6', boss: { name: 'THE BIG GUY', face: '🎅', shot: '🎁' },
+{ id: 's4', name: 'DAY 5', place: 'North Star Square', targets: 'Target 6', boss: { name: 'THE BIG GUY', art: 'santa', shot: 3 },
   houses: [
   { id: 'g1', tag: 'TARGET 6 · 01', title: 'GRAPH AN INEQUALITY', intro: 'Graph each one on your paper too.', qs: [
     mc('y ≤ x + 2<br>What kind of line?', ['SOLID', 'DASHED'], 0, ['< and > get a dashed line. ≤ and ≥ get a solid line.', 'This one has the "or equal to" bar under it.'], { keep: 1 }),
