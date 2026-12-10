@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gift Heist: Command</title>
+<style>
+body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#f2f4fa;color:#12204d}
+header{background:#12204d;color:#fff;padding:10px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header h1{font-size:22px;margin:0;color:#ffd54a}
+button{font:inherit;font-weight:bold;cursor:pointer;border:0;border-radius:8px;padding:7px 12px;background:#fff;color:#12204d}
+button.on{background:#1f9d55;color:#fff}button.off{background:#b3202a;color:#fff}
+button.sm{font-size:12px;padding:3px 7px;background:#dde3f3}
+main{padding:12px 16px}
+.locks{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.stat{background:#fff;border-radius:10px;padding:8px 14px;font-size:14px}.stat b{font-size:22px;display:block}
+table{border-collapse:collapse;width:100%;background:#fff;font-size:15px}
+th,td{border:1px solid #cfd6ea;padding:5px 8px;text-align:center}
+th{background:#12204d;color:#fff;position:sticky;top:0;cursor:pointer}
+td.n{text-align:left;font-weight:bold}
+.bar{display:inline-block;width:70px;height:10px;background:#dde3f3;border-radius:5px;vertical-align:middle;margin-right:5px}
+.bar i{display:block;height:100%;background:#1f9d55;border-radius:5px}
+.idle{color:#99a}.live{color:#1f9d55;font-weight:bold}
+#gate{max-width:360px;margin:80px auto;background:#fff;padding:24px;border-radius:14px;text-align:center}
+#gate input{font-size:22px;padding:8px;width:200px;text-align:center}
+</style>
+</head>
+<body>
+<div id="gate"><h2>Gift Heist Command</h2><p>Teacher passcode (in your Sheet, Config tab)</p><input id="pass" type="password" autocomplete="off"><p><button id="go" class="on">OPEN</button></p><p id="gmsg"></p></div>
+<div id="app" style="display:none">
+<header><h1>GIFT HEIST COMMAND</h1>
+  <button data-p="0" class="pf on">ALL</button><button data-p="5" class="pf">PERIOD 5</button><button data-p="6" class="pf">PERIOD 6</button>
+  <span id="upd"></span><button id="refresh">REFRESH</button></header>
+<main>
+  <div class="locks" id="locks"></div>
+  <div class="stats" id="stats"></div>
+  <table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table>
+</main>
+</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+const STOPN = [['s1', 'DAYS 1 + 2'], ['s2', 'DAY 3'], ['s3', 'DAY 4'], ['s4', 'DAY 5']];
+let PASS = '', DATA = null, PER = 0, SORT = 'gifts', DIR = -1;
+const $ = s => document.querySelector(s);
+async function call(a, d) { const r = await api(a, Object.assign({ pass: PASS }, d || {})); if (r.err) throw new Error(r.err); return r; }
+async function load() {
+  try { DATA = await call('t_all'); } catch (e) { $('#upd').textContent = 'Could not load: ' + e.message; return false; }
+  $('#upd').textContent = 'Updated ' + new Date().toLocaleTimeString(); draw(); return true;
+}
+function ago(t) { if (!t) return ['never', 'idle']; const m = Math.round((Date.now() - t) / 60000); return m < 3 ? ['now', 'live'] : m < 90 ? [m + ' min ago', ''] : [new Date(t).toLocaleDateString(), 'idle']; }
+function draw() {
+  const L = $('#locks'); L.innerHTML = '<b>Day locks:</b> ';
+  STOPN.forEach(([id, nm]) => { const on = DATA.open.includes(id), b = document.createElement('button'); b.className = on ? 'on' : 'off'; b.textContent = nm + (on ? ': OPEN' : ': LOCKED');
+    b.onclick = async () => { const open = on ? DATA.open.filter(x => x !== id) : DATA.open.concat(id); DATA.open = (await call('t_open', { open })).open; draw(); }; L.appendChild(b); });
+  const st = DATA.students.filter(s => !PER || s.period == PER);
+  const val = (s, k) => k === 'name' ? s.name : k === 'period' ? s.period : k === 'updated' ? s.updated : s.sum ? (k in s.sum ? s.sum[k] : (s.sum.done[k] || [0])[0] + (s.sum.done[k] || [0, 0, 0, 0])[3]) : -1;
+  st.sort((a, b) => { const x = val(a, SORT), y = val(b, SORT); return (x > y ? 1 : x < y ? -1 : 0) * DIR || a.name.localeCompare(b.name); });
+  const started = st.filter(s => s.sum), tot = started.reduce((n, s) => n + s.sum.gifts, 0);
+  $('#stats').innerHTML = `<div class="stat"><b>${started.length} of ${st.length}</b>logged in</div><div class="stat"><b>${started.length ? Math.round(tot / started.length) : 0}</b>average gifts</div>` +
+    STOPN.map(([id, nm]) => `<div class="stat"><b>${started.filter(s => s.sum.done[id] && s.sum.done[id][2]).length}</b>beat ${nm} boss</div>`).join('') +
+    `<div class="stat"><b>${started.reduce((n, s) => n + s.sum.hints, 0)}</b>clues used</div>`;
+  const cols = [['period', 'Per'], ['name', 'Student'], ['gifts', '🎁 Gifts'], ...STOPN.map(([id, nm]) => [id, nm]), ['hints', 'Clues'], ['wrongs', 'Misses'], ['updated', 'Last seen'], ['', '']];
+  $('#head').innerHTML = ''; cols.forEach(([k, t]) => { const th = document.createElement('th'); th.textContent = t + (k && k === SORT ? (DIR < 0 ? ' ▼' : ' ▲') : ''); if (k) th.onclick = () => { DIR = SORT === k ? -DIR : (k === 'name' ? 1 : -1); SORT = k; draw(); }; $('#head').appendChild(th); });
+  const R = $('#rows'); R.innerHTML = '';
+  st.forEach(s => {
+    const tr = document.createElement('tr'), sm = s.sum, a = ago(s.updated);
+    const cell = id => { if (!sm) return '<td class="idle">-</td>'; const d = sm.done[id] || [0, 1, 0, 0, 0]; return `<td title="houses ${d[0]}/${d[1]}, bonus ${d[3]}/${d[4]}"><span class="bar"><i style="width:${Math.round(100 * d[0] / d[1])}%"></i></span>${d[0]}/${d[1]} ${d[2] ? '⭐' : ''}${d[4] ? ' +' + d[3] : ''}</td>`; };
+    tr.innerHTML = `<td>${s.period}</td><td class="n">${sm ? sm.thief + ' ' : ''}${s.name}</td><td><b>${sm ? sm.gifts : '-'}</b></td>` + STOPN.map(([id]) => cell(id)).join('') + `<td>${sm ? sm.hints : '-'}</td><td>${sm ? sm.wrongs : '-'}</td><td class="${a[1]}">${a[0]}</td><td></td>`;
+    const td = tr.lastChild, mk = (t, fn) => { const b = document.createElement('button'); b.className = 'sm'; b.textContent = t; b.onclick = fn; td.appendChild(b); td.appendChild(document.createTextNode(' ')); };
+    if (s.pin) mk('Reset PIN', async () => { if (confirm('Clear the PIN for ' + s.name + '? They make a new one next login.')) { await call('t_resetpin', { period: s.period, name: s.name }); load(); } });
+    if (sm) mk('Wipe', async () => { if (confirm('Erase ALL progress for ' + s.name + '? This cannot be undone.')) { await call('t_reset', { period: s.period, name: s.name }); load(); } });
+    R.appendChild(tr);
+  });
+}
+document.querySelectorAll('.pf').forEach(b => b.onclick = () => { PER = +b.dataset.p; document.querySelectorAll('.pf').forEach(x => x.classList.toggle('on', x === b)); draw(); });
+$('#refresh').onclick = load;
+async function enter() { PASS = $('#pass').value; if (await load()) { $('#gate').style.display = 'none'; $('#app').style.display = ''; setInterval(load, 20000); } else $('#gmsg').textContent = 'That passcode did not work.'; }
+$('#go').onclick = enter; $('#pass').onkeydown = e => { if (e.key === 'Enter') enter(); };
+if (DEMO) { $('#gate').querySelector('p').textContent = 'DEMO MODE: no passcode needed. Shows saves from this browser only.'; }
+</script>
+</body>
+</html>

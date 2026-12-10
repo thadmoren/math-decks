@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gift Heist: Math 3 Review</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="hud">
+  <button id="btnFull" title="Full screen">⛶ FULL SCREEN</button>
+  <span id="hudWho"></span>
+  <span class="bag">🎁 <b id="hudGifts">0</b></span>
+  <span class="sp"></span>
+  <button id="btnMap">MAP</button>
+  <button id="btnThief">THIEF</button>
+  <button id="btnSound" title="Sound">🔔</button>
+  <button id="btnOut">LOG OUT</button>
+</div>
+<div id="net"></div>
+
+<section id="login" class="screen">
+  <h1>GIFT HEIST</h1>
+  <p class="sub">Math 3 Review · Sneak in. Solve it. Steal the gifts.</p>
+  <div class="card">
+    <h2>1. Pick your period</h2>
+    <div class="row"><button class="per" data-p="5">PERIOD 5</button><button class="per" data-p="6">PERIOD 6</button></div>
+    <h2>2. Pick your name</h2>
+    <div id="names" class="names"></div>
+    <div id="pinBox">
+      <h2>3. <span id="pinLabel"></span></h2>
+      <div class="row"><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><button id="pinGo" class="big">OPEN MY BAG</button></div>
+    </div>
+    <div id="loginMsg" class="msg"></div>
+  </div>
+</section>
+
+<section id="thief" class="screen">
+  <h1>PICK YOUR THIEF</h1>
+  <div id="thieves" class="thieves"></div>
+</section>
+
+<section id="map" class="screen">
+  <h1>THE TOWN</h1>
+  <p class="sub">Your bag: 🎁 <b id="bagCount">0</b> · Fewer clues and fewer misses means more gifts.</p>
+  <div id="stops" class="stops"></div>
+</section>
+
+<section id="stop" class="screen">
+  <div class="bar"><button id="stopBack">◀ MAP</button><h2 id="stopTitle"></h2></div>
+  <div id="houses" class="houses"></div>
+</section>
+
+<section id="house" class="screen">
+  <div class="bar"><button id="hBack">◀ STREET</button><h2 id="hTag"></h2></div>
+  <div id="houseBody" class="houseBody">
+    <div id="hSide" class="side"></div>
+    <div id="hMain" class="main"></div>
+  </div>
+</section>
+
+<section id="boss" class="screen">
+  <canvas id="cv" width="960" height="540"></canvas>
+  <div class="row"><button id="bossBtn" class="big"></button></div>
+  <div class="pad"><button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button><button data-k=" ">JUMP</button></div>
+</section>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="content.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
