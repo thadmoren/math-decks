@@ -34,7 +34,7 @@ const ES = {
   'Fill in every box.': 'Llena todas las cajas.', 'BUILD THE TOYS': 'ARMA LOS JUGUETES', 'CLUE': 'PISTA',
   'NEED A CLUE? (costs 1 toy)': '¿NECESITAS UNA PISTA? (cuesta 1 juguete)', 'NEED A CLUE? (free now)': '¿NECESITAS UNA PISTA? (ya es gratis)',
   'START (or press SPACE)': 'EMPIEZA (u oprime ESPACIO)', 'OUCH! You dropped ': '¡AY! Se te cayeron ', '. Grab them back!': '. ¡Recógelos!', 'OUCH!': '¡AY!', 'BONK! ': '¡PUM! Faltan ', ' more.': '.',
-  ' is loose in the workshop!': ' anda suelto en el taller!', 'ARROW KEYS move.  SPACE jumps.': 'Las FLECHAS te mueven.  ESPACIO salta.', 'Jump over what it throws.': 'Salta lo que te avienta.', 'Land on its head 3 times.': 'Cáele en la cabeza 3 veces.',
+  ' is loose in the workshop!': ' anda suelto en el taller!', 'ARROW KEYS move.  SPACE jumps.': 'Las FLECHAS te mueven.  ESPACIO salta.', 'Jump over what it throws.': 'Salta lo que te avienta.', 'Land on its head ': 'Cáele en la cabeza ', ' times.': ' veces.',
   'Get touched and you DROP toys. Grab them fast!': 'Si te toca, se te CAEN juguetes. ¡Recógelos rápido!',
   'WORKSHOP SAVED!': '¡TALLER SALVADO!', 'Toys lost: ': 'Juguetes perdidos: ', 'Boss bonus: +': 'Premio del jefe: +', ' toys': ' juguetes',
   'graph from your paper': 'gráfica de tu hoja',
@@ -309,6 +309,8 @@ function bossScreen(st) {
   Object.assign(B, { on: true, st, ctx, phase: 'intro', t: 0, keys: {}, lost: 0, drops: [], shots: [], puffs: [], shotT: 1.6, msgT: 0, shake: 0,
     snow: Array.from({ length: 60 }, () => ({ x: Math.random() * GW, y: Math.random() * GH, s: 1 + Math.random() * 2.5 })),
     p: { x: 120, y: GY, vx: 0, vy: 0, on: true, inv: 0, face: 1 }, b: { x: 760, dir: -1, hp: 3, stun: 0, sp: 90, throwT: 0 }, base: totalGifts(), last: performance.now() });
+  // the last five workshops have tougher bosses: more hits, faster, throws more often, and from level 3 throws two at a time
+  const lv = Math.max(0, STOPS.findIndex(x => x.id === st.id) - 4); B.lv = lv; B.b.hp = B.b.max = lv >= 4 ? 5 : lv >= 1 ? 4 : 3; B.b.sp = 90 + 18 * lv; B.second = 0;
   $('#bossBtn').style.display = ''; $('#bossBtn').textContent = tr('START (or press SPACE)'); $('#bossBtn').onclick = bossGo;
   bossDraw(); requestAnimationFrame(bossLoop);
 }
@@ -333,12 +335,14 @@ function bossStep(dt) {
   p.inv = Math.max(0, p.inv - dt); B.msgT = Math.max(0, B.msgT - dt); B.shake = Math.max(0, B.shake - dt); b.throwT = Math.max(0, b.throwT - dt);
   if (b.stun > 0) b.stun -= dt; else {
     b.x += b.dir * b.sp * dt; if (b.x < 380) b.dir = 1; if (b.x > 880) b.dir = -1;
-    B.shotT -= dt; if (B.shotT <= 0) { B.shotT = 2.6 - (3 - b.hp) * .3; b.throwT = .45; B.shots.push({ x: b.x, y: GY - 22, vx: (p.x < b.x ? -1 : 1) * 250 }); }
+    const throwIt = () => { b.throwT = .45; B.shots.push({ x: b.x, y: GY - 22, vx: (p.x < b.x ? -1 : 1) * (250 + 25 * B.lv) }); };
+    B.shotT -= dt; if (B.shotT <= 0) { B.shotT = Math.max(1, 2.6 - .2 * B.lv - (b.max - b.hp) * .25); throwIt(); if (B.lv >= 3) B.second = .32; }
+    if (B.second > 0) { B.second -= dt; if (B.second <= 0) throwIt(); }
   }
   const top = GY - 135;
   if (Math.abs(p.x - b.x) < 62 && p.y > top) {
     if (p.vy > 0 && p.y - p.vy * dt <= top + 30 && b.stun <= 0) {
-      b.hp--; b.stun = 1.3; b.sp += 28; p.vy = -620; sfx.stomp(); B.shake = .25; puff(b.x, top, 14, '#ffd54a'); B.msg = b.hp ? tr('BONK! ') + b.hp + tr(' more.') : ''; B.msgT = 1.2;
+      b.hp--; b.stun = 1.3 - .08 * B.lv; b.sp += 28; p.vy = -620; sfx.stomp(); B.shake = .25; puff(b.x, top, 14, '#ffd54a'); B.msg = b.hp ? tr('BONK! ') + b.hp + tr(' more.') : ''; B.msgT = 1.2;
       if (b.hp <= 0) return bossWin();
     } else if (b.stun <= 0) hurt(b.x);
   }
@@ -377,12 +381,12 @@ function bossDraw() {
   c.restore();
   // hud
   c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.font = 'bold 26px Arial'; c.lineWidth = 5; c.strokeStyle = '#0b1437'; c.fillStyle = '#fff'; c.strokeText(bo.name, 20, 40); c.fillText(bo.name, 20, 40);
-  const nw = c.measureText(bo.name).width; for (let k = 0; k < 3; k++) { c.fillStyle = k < b.hp ? '#ff3b4e' : 'rgba(255,255,255,.25)'; c.beginPath(); const hx = 44 + nw + k * 34, hy = 30; c.moveTo(hx, hy + 9); c.bezierCurveTo(hx - 18, hy - 6, hx - 8, hy - 18, hx, hy - 7); c.bezierCurveTo(hx + 8, hy - 18, hx + 18, hy - 6, hx, hy + 9); c.fill(); }
+  const nw = c.measureText(bo.name).width; for (let k = 0; k < b.max; k++) { c.fillStyle = k < b.hp ? '#ff3b4e' : 'rgba(255,255,255,.25)'; c.beginPath(); const hx = 44 + nw + k * 34, hy = 30; c.moveTo(hx, hy + 9); c.bezierCurveTo(hx - 18, hy - 6, hx - 8, hy - 18, hx, hy - 7); c.bezierCurveTo(hx + 8, hy - 18, hx + 18, hy - 6, hx, hy + 9); c.fill(); }
   const gtxt = String(B.phase === 'won' ? totalGifts() : carried()); c.textAlign = 'right'; c.fillStyle = '#fff'; c.strokeText(gtxt, GW - 20, 40); c.fillText(gtxt, GW - 20, 40); c.drawImage(IMG.items, IT.red * 120, 0, 120, 120, GW - 66 - c.measureText(gtxt).width, 10, 40, 40);
   c.textAlign = 'center';
   if (B.msgT > 0 && B.msg) { c.font = 'bold 34px Arial'; c.strokeText(B.msg, GW / 2, 110); c.fillStyle = '#ffd54a'; c.fillText(B.msg, GW / 2, 110); }
   const panel = (lines) => { c.fillStyle = 'rgba(8,14,40,.88)'; c.beginPath(); c.roundRect(50, 120, GW - 100, 250, 18); c.fill(); c.strokeStyle = '#ffd54a'; c.lineWidth = 3; c.stroke(); lines.forEach((l, i) => { c.font = (i ? '26px' : 'bold 36px') + ' Arial'; c.fillStyle = i ? '#fff' : '#ffd54a'; c.fillText(l, GW / 2, 180 + i * 44); }); };
-  if (B.phase === 'intro') panel([(LANG === 'es' ? '¡' : '') + bo.name + tr(' is loose in the workshop!'), tr('ARROW KEYS move.  SPACE jumps.'), tr('Jump over what it throws.'), tr('Land on its head 3 times.'), tr('Get touched and you DROP toys. Grab them fast!')]);
+  if (B.phase === 'intro') panel([(LANG === 'es' ? '¡' : '') + bo.name + tr(' is loose in the workshop!'), tr('ARROW KEYS move.  SPACE jumps.'), tr('Jump over what it throws.'), tr('Land on its head ') + B.b.max + tr(' times.'), tr('Get touched and you DROP toys. Grab them fast!')]);
   if (B.phase === 'won') panel([tr('WORKSHOP SAVED!'), tr('Toys lost: ') + B.lost, tr('Boss bonus: +') + TROPHY + tr(' toys'), tr('Your toy box: ') + totalGifts() + tr(' toys')]);
 }
 addEventListener('keydown', e => { if (!B.on) return; if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); if (e.key === ' ' && B.phase !== 'fight' && !e.repeat) bossGo(); B.keys[e.key] = true; } });
