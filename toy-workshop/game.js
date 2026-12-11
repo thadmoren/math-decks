@@ -134,7 +134,7 @@ async function choosePeriod(p) {
 async function doLogin() {
   const pin = $('#pin').value.trim();
   if (!/^\d{4}$/.test(pin)) { $('#loginMsg').textContent = 'A PIN is 4 numbers.'; return; }
-  $('#loginMsg').textContent = 'Opening your sack...';
+  $('#loginMsg').textContent = 'Getting your toys ready...';
   let r; try { r = await api('login', { period: pickPeriod, name: pickName, pin }); } catch (e) { $('#loginMsg').textContent = 'No connection. Try again.'; return; }
   if (r.err) { $('#loginMsg').textContent = r.err === 'pin' ? 'That PIN is not right. Ask your teacher to reset it.' : 'Could not log in.'; return; }
   ME = { period: pickPeriod, name: pickName, pin }; OPEN = r.open || OPEN;
