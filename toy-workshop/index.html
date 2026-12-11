@@ -8,15 +8,16 @@
 </head>
 <body>
 <div id="hud">
-  <button id="btnFull" title="Full screen">FULL SCREEN</button>
+  <button id="btnFull" title="Full screen" data-t="FULL SCREEN">FULL SCREEN</button>
   <span id="hudWho"></span>
   <span class="bag"><i class="it" style="background-position:12.5% 0"></i><b id="hudGifts">0</b></span>
   <span class="bag coalbag" title="Coal from wrong answers"><i class="it" style="background-position:100% 0"></i><b id="hudCoal">0</b></span>
   <span class="sp"></span>
-  <button id="btnMap">MAP</button>
-  <button id="btnThief">TOY MAKER</button>
+  <button id="btnLang" title="Language / Idioma">ESPAÑOL</button>
+  <button id="btnMap" data-t="MAP">MAP</button>
+  <button id="btnThief" data-t="TOY MAKER">TOY MAKER</button>
   <button id="btnSound" title="Sound">SOUND ON</button>
-  <button id="btnOut">LOG OUT</button>
+  <button id="btnOut" data-t="LOG OUT">LOG OUT</button>
 </div>
 <div id="net"></div>
 
@@ -37,14 +38,14 @@
 </section>
 
 <section id="thief" class="screen">
-  <h1>PICK YOUR TOY MAKER</h1>
+  <h1 data-t="PICK YOUR TOY MAKER">PICK YOUR TOY MAKER</h1>
   <div id="thieves" class="thieves"></div>
 </section>
 
 <section id="map" class="screen wide">
   <div id="mapWrap">
     <img src="art/map.jpg" alt="Workshop Village">
-    <div class="mapTitle">WORKSHOP VILLAGE<small>Your sack: <b id="bagCount">0</b> toys. Fewer clues and fewer misses means more toys.</small></div>
+    <div class="mapTitle"><span data-t="WORKSHOP VILLAGE">WORKSHOP VILLAGE</span><small><span data-t="Your sack: ">Your sack: </span><b id="bagCount">0</b><span data-t=" toys. Fewer clues and fewer misses means more toys."> toys. Fewer clues and fewer misses means more toys.</span></small></div>
     <div id="pins"></div>
     <i id="mapThief" class="thf"></i>
     <div id="rank"></div>
@@ -52,13 +53,13 @@
 </section>
 
 <section id="stop" class="screen wide">
-  <div class="bar"><button id="stopBack">◀ MAP</button><h2 id="stopTitle"></h2><span class="sp"></span><button id="stNext" class="big sm">NEXT STATION ▶</button></div>
+  <div class="bar"><button id="stopBack" data-t="◀ MAP">◀ MAP</button><h2 id="stopTitle"></h2><span class="sp"></span><button id="stNext" class="big sm" data-t="NEXT STATION ▶">NEXT STATION ▶</button></div>
   <canvas id="st" width="960" height="540"></canvas>
-  <div class="pad"><button data-k="ArrowLeft">◀ WALK</button><button data-k="ArrowRight">WALK ▶</button><span class="tip">Arrow keys walk. Stop at a door and press ↑ or ENTER. Or click a station.</span></div>
+  <div class="pad"><button data-k="ArrowLeft" data-t="◀ WALK">◀ WALK</button><button data-k="ArrowRight" data-t="WALK ▶">WALK ▶</button><span class="tip" data-t="Arrow keys walk. Stop at a door and press ↑ or ENTER. Or click a station.">Arrow keys walk. Stop at a door and press ↑ or ENTER. Or click a station.</span></div>
 </section>
 
 <section id="house" class="screen">
-  <div class="bar"><button id="hBack">◀ WORKSHOP</button><h2 id="hTag"></h2></div>
+  <div class="bar"><button id="hBack" data-t="◀ WORKSHOP">◀ WORKSHOP</button><h2 id="hTag"></h2></div>
   <div id="houseBody" class="houseBody">
     <div id="hSide" class="side"></div>
     <div id="hMain" class="main"></div>
@@ -68,7 +69,7 @@
 <section id="boss" class="screen wide">
   <canvas id="cv" width="960" height="540"></canvas>
   <div class="row"><button id="bossBtn" class="big"></button></div>
-  <div class="pad"><button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button><button data-k=" ">JUMP</button></div>
+  <div class="pad"><button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button><button data-k=" " data-t="JUMP">JUMP</button></div>
 </section>
 
 <script src="config.js"></script>
