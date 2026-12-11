@@ -21,16 +21,16 @@ const ES = {
   'RACCOON': 'MAPACHE', 'FOX': 'ZORRO', 'OWL': 'BÚHO', 'PENGUIN': 'PINGÜINO', 'CAT': 'GATO', 'WOLF': 'LOBO',
   'FULL SCREEN': 'PANTALLA COMPLETA', 'MAP': 'MAPA', 'TOY MAKER': 'JUGUETERO', 'SOUND ON': 'SONIDO SÍ', 'SOUND OFF': 'SONIDO NO', 'LOG OUT': 'SALIR',
   'PICK YOUR TOY MAKER': 'ESCOGE TU JUGUETERO', 'WORKSHOP VILLAGE': 'VILLA DE TALLERES',
-  'Your sack: ': 'Tu costal: ', ' toys. Fewer clues and fewer misses means more toys.': ' juguetes. Menos pistas y menos errores te dan más juguetes.',
+  'Your toy box: ': 'Tu caja de juguetes: ', ' toys. Fewer clues and fewer misses means more toys.': ' juguetes. Menos pistas y menos errores te dan más juguetes.',
   '◀ MAP': '◀ MAPA', 'NEXT STATION ▶': 'SIGUIENTE ESTACIÓN ▶', '◀ WALK': '◀ CAMINA', 'WALK ▶': 'CAMINA ▶', 'JUMP': 'SALTA',
   'Arrow keys walk. Stop at a door and press ↑ or ENTER. Or click a station.': 'Camina con las flechas. Párate en una puerta y oprime ↑ o ENTER. O haz clic en una estación.',
   '◀ WORKSHOP': '◀ TALLER', 'stations': 'estaciones', ' · boss beaten': ' · jefe vencido', 'LOCKED': 'CERRADO', 'PERIOD': 'PERIODO', 'TOP TOY MAKERS': 'MEJORES JUGUETEROS',
   'Finish every station first!': '¡Primero termina todas las estaciones!', 'Beat the boss first!': '¡Primero vence al jefe!', 'Already beaten!': '¡Ya lo venciste!',
   'of': 'de', 'toys': 'juguetes', 'toy': 'juguete', 'BOSS': 'JEFE', 'BEATEN': 'VENCIDO', 'Finish every station first': 'Primero termina todas las estaciones', 'READY. Guard your toys!': 'LISTO. ¡Cuida tus juguetes!',
   'PRESS ↑ or ENTER': 'OPRIME ↑ o ENTER', 'This workshop is finished!': '¡Este taller está terminado!',
-  'STATION DONE!': '¡ESTACIÓN TERMINADA!', 'toys in your sack.': 'juguetes en tu costal.', 'BACK TO THE WORKSHOP': 'REGRESA AL TALLER',
+  'STATION DONE!': '¡ESTACIÓN TERMINADA!', 'toys in your toy box.': 'juguetes en tu caja.', 'BACK TO THE WORKSHOP': 'REGRESA AL TALLER',
   'on this bench': 'en esta mesa', 'BUILT IT! +': '¡LO ARMASTE! +',
-  'NOT YET. A toy turned into COAL. Try again.': 'TODAVÍA NO. Un juguete se volvió CARBÓN. Intenta otra vez.', 'NOT YET. More COAL for your sack. Try again.': 'TODAVÍA NO. Más CARBÓN para tu costal. Intenta otra vez.',
+  'NOT YET. A toy turned into COAL. Try again.': 'TODAVÍA NO. Un juguete se volvió CARBÓN. Intenta otra vez.', 'NOT YET. More COAL for your toy box. Try again.': 'TODAVÍA NO. Más CARBÓN para tu caja de juguetes. Intenta otra vez.',
   'Fill in every box.': 'Llena todas las cajas.', 'BUILD THE TOYS': 'ARMA LOS JUGUETES', 'CLUE': 'PISTA',
   'NEED A CLUE? (costs 1 toy)': '¿NECESITAS UNA PISTA? (cuesta 1 juguete)', 'NEED A CLUE? (free now)': '¿NECESITAS UNA PISTA? (ya es gratis)',
   'START (or press SPACE)': 'EMPIEZA (u oprime ESPACIO)', 'OUCH! You dropped ': '¡AY! Se te cayeron ', '. Grab them back!': '. ¡Recógelos!', 'OUCH!': '¡AY!', 'BONK! ': '¡PUM! Faltan ', ' more.': '.',
@@ -264,7 +264,7 @@ function houseScreen(st, h) {
     const main = $('#hMain'); main.innerHTML = '';
     const dots = el('div', 'dots'); h.qs.forEach((q, k) => dots.appendChild(el('span', S.q[qid(h, k)] ? 'd on' : k === i ? 'd cur' : 'd'))); main.appendChild(dots);
     if (i < 0) {
-      main.appendChild(el('div', 'doneMsg', `${tr('STATION DONE!')}<br>${ic(IT.red)} ${houseGifts(h)} ${tr('of')} ${h.qs.length * MAXG} ${tr('toys in your sack.')}`));
+      main.appendChild(el('div', 'doneMsg', `${tr('STATION DONE!')}<br>${ic(IT.red)} ${houseGifts(h)} ${tr('of')} ${h.qs.length * MAXG} ${tr('toys in your toy box.')}`));
       const b = el('button', 'big', tr('BACK TO THE WORKSHOP')); b.onclick = () => stopScreen(st); main.appendChild(b); return;
     }
     const q = h.qs[i], id = qid(h, i), c = S.cur[id] || (S.cur[id] = { h: 0, w: 0 });
@@ -279,7 +279,7 @@ function houseScreen(st, h) {
       setTimeout(() => { i = h.qs.findIndex((qq, k) => !S.q[qid(h, k)]); render(); }, 900);
     };
     let lock = false;
-    const miss = () => { c.w++; S.coal = (S.coal || 0) + 1; hud(); save(); sfx.wrong(); drawStake(); msg.className = 'msg bad'; msg.textContent = tr(stake() > 1 || c.h + c.w <= 2 ? 'NOT YET. A toy turned into COAL. Try again.' : 'NOT YET. More COAL for your sack. Try again.'); main.classList.add('shake'); lock = true; setTimeout(() => { main.classList.remove('shake'); lock = false; }, 1500); };
+    const miss = () => { c.w++; S.coal = (S.coal || 0) + 1; hud(); save(); sfx.wrong(); drawStake(); msg.className = 'msg bad'; msg.textContent = tr(stake() > 1 || c.h + c.w <= 2 ? 'NOT YET. A toy turned into COAL. Try again.' : 'NOT YET. More COAL for your toy box. Try again.'); main.classList.add('shake'); lock = true; setTimeout(() => { main.classList.remove('shake'); lock = false; }, 1500); };
     if (q.t === 'mc') {
       const order = q.c.map((x, k) => k); if (!q.keep) order.sort(() => Math.random() - .5);
       const opts = el('div', 'opts' + (q.c.length <= 3 ? ' few' : ''));
@@ -383,7 +383,7 @@ function bossDraw() {
   if (B.msgT > 0 && B.msg) { c.font = 'bold 34px Arial'; c.strokeText(B.msg, GW / 2, 110); c.fillStyle = '#ffd54a'; c.fillText(B.msg, GW / 2, 110); }
   const panel = (lines) => { c.fillStyle = 'rgba(8,14,40,.88)'; c.beginPath(); c.roundRect(50, 120, GW - 100, 250, 18); c.fill(); c.strokeStyle = '#ffd54a'; c.lineWidth = 3; c.stroke(); lines.forEach((l, i) => { c.font = (i ? '26px' : 'bold 36px') + ' Arial'; c.fillStyle = i ? '#fff' : '#ffd54a'; c.fillText(l, GW / 2, 180 + i * 44); }); };
   if (B.phase === 'intro') panel([(LANG === 'es' ? '¡' : '') + bo.name + tr(' is loose in the workshop!'), tr('ARROW KEYS move.  SPACE jumps.'), tr('Jump over what it throws.'), tr('Land on its head 3 times.'), tr('Get touched and you DROP toys. Grab them fast!')]);
-  if (B.phase === 'won') panel([tr('WORKSHOP SAVED!'), tr('Toys lost: ') + B.lost, tr('Boss bonus: +') + TROPHY + tr(' toys'), tr('Your sack: ') + totalGifts() + tr(' toys')]);
+  if (B.phase === 'won') panel([tr('WORKSHOP SAVED!'), tr('Toys lost: ') + B.lost, tr('Boss bonus: +') + TROPHY + tr(' toys'), tr('Your toy box: ') + totalGifts() + tr(' toys')]);
 }
 addEventListener('keydown', e => { if (!B.on) return; if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); if (e.key === ' ' && B.phase !== 'fight' && !e.repeat) bossGo(); B.keys[e.key] = true; } });
 addEventListener('keyup', e => { B.keys[e.key] = false; });
