@@ -15,8 +15,41 @@ let S = null;       // saved state
 let OPEN = ['w1'];
 let soundOn = true;
 
+// ---------- language ----------
+let LANG = 'en';
+const ES = {
+  'RACCOON': 'MAPACHE', 'FOX': 'ZORRO', 'OWL': 'BÚHO', 'PENGUIN': 'PINGÜINO', 'CAT': 'GATO', 'WOLF': 'LOBO',
+  'FULL SCREEN': 'PANTALLA COMPLETA', 'MAP': 'MAPA', 'TOY MAKER': 'JUGUETERO', 'SOUND ON': 'SONIDO SÍ', 'SOUND OFF': 'SONIDO NO', 'LOG OUT': 'SALIR',
+  'PICK YOUR TOY MAKER': 'ESCOGE TU JUGUETERO', 'WORKSHOP VILLAGE': 'VILLA DE TALLERES',
+  'Your sack: ': 'Tu costal: ', ' toys. Fewer clues and fewer misses means more toys.': ' juguetes. Menos pistas y menos errores te dan más juguetes.',
+  '◀ MAP': '◀ MAPA', 'NEXT STATION ▶': 'SIGUIENTE ESTACIÓN ▶', '◀ WALK': '◀ CAMINA', 'WALK ▶': 'CAMINA ▶', 'JUMP': 'SALTA',
+  'Arrow keys walk. Stop at a door and press ↑ or ENTER. Or click a station.': 'Camina con las flechas. Párate en una puerta y oprime ↑ o ENTER. O haz clic en una estación.',
+  '◀ WORKSHOP': '◀ TALLER', 'stations': 'estaciones', ' · boss beaten': ' · jefe vencido', 'LOCKED': 'CERRADO', 'PERIOD': 'PERIODO', 'TOP TOY MAKERS': 'MEJORES JUGUETEROS',
+  'Finish every station first!': '¡Primero termina todas las estaciones!', 'Beat the boss first!': '¡Primero vence al jefe!', 'Already beaten!': '¡Ya lo venciste!',
+  'of': 'de', 'toys': 'juguetes', 'toy': 'juguete', 'BOSS': 'JEFE', 'BEATEN': 'VENCIDO', 'Finish every station first': 'Primero termina todas las estaciones', 'READY. Guard your toys!': 'LISTO. ¡Cuida tus juguetes!',
+  'PRESS ↑ or ENTER': 'OPRIME ↑ o ENTER', 'This workshop is finished!': '¡Este taller está terminado!',
+  'STATION DONE!': '¡ESTACIÓN TERMINADA!', 'toys in your sack.': 'juguetes en tu costal.', 'BACK TO THE WORKSHOP': 'REGRESA AL TALLER',
+  'on this bench': 'en esta mesa', 'BUILT IT! +': '¡LO ARMASTE! +',
+  'NOT YET. A toy turned into COAL. Try again.': 'TODAVÍA NO. Un juguete se volvió CARBÓN. Intenta otra vez.', 'NOT YET. More COAL for your sack. Try again.': 'TODAVÍA NO. Más CARBÓN para tu costal. Intenta otra vez.',
+  'Fill in every box.': 'Llena todas las cajas.', 'BUILD THE TOYS': 'ARMA LOS JUGUETES', 'CLUE': 'PISTA',
+  'NEED A CLUE? (costs 1 toy)': '¿NECESITAS UNA PISTA? (cuesta 1 juguete)', 'NEED A CLUE? (free now)': '¿NECESITAS UNA PISTA? (ya es gratis)',
+  'START (or press SPACE)': 'EMPIEZA (u oprime ESPACIO)', 'OUCH! You dropped ': '¡AY! Se te cayeron ', '. Grab them back!': '. ¡Recógelos!', 'OUCH!': '¡AY!', 'BONK! ': '¡PUM! Faltan ', ' more.': '.',
+  ' is loose in the workshop!': ' anda suelto en el taller!', 'ARROW KEYS move.  SPACE jumps.': 'Las FLECHAS te mueven.  ESPACIO salta.', 'Jump over what it throws.': 'Salta lo que te avienta.', 'Land on its head 3 times.': 'Cáele en la cabeza 3 veces.',
+  'Get touched and you DROP toys. Grab them fast!': 'Si te toca, se te CAEN juguetes. ¡Recógelos rápido!',
+  'WORKSHOP SAVED!': '¡TALLER SALVADO!', 'Toys lost: ': 'Juguetes perdidos: ', 'Boss bonus: +': 'Premio del jefe: +', ' toys': ' juguetes',
+  'graph from your paper': 'gráfica de tu hoja',
+};
+const tr = s => (LANG === 'es' && ES[s]) || s;
+const fnv = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+function applyLang() {
+  STOPS = buildStops(LANG === 'es'); document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = tr(e.dataset.t); });
+  $('#btnSound').textContent = tr(soundOn ? 'SOUND ON' : 'SOUND OFF'); $('#btnLang').textContent = LANG === 'es' ? 'ENGLISH' : 'ESPAÑOL';
+}
+function setLang(l) { LANG = l; if (S) { S.lang = l; save(); } applyLang(); if (ME && S) mapScreen(); }
+
 // ---------- state ----------
-const fresh = () => ({ v: 1, thief: 0, q: {}, cur: {}, boss: {}, coal: 0, t: 0 });
+const fresh = () => ({ v: 1, thief: 0, lang: '', q: {}, cur: {}, boss: {}, coal: 0, t: 0 });
 const allHouses = st => st.houses.concat(st.bonus);
 const qid = (h, i) => h.id + '.' + i;
 const houseDone = h => h.qs.every((q, i) => S.q[qid(h, i)]);
@@ -80,7 +113,7 @@ function hud() {
 // login
 let pickPeriod = null, pickName = null;
 async function loginScreen() {
-  ME = null; S = null; hud(); show('login'); pickPeriod = pickName = null;
+  ME = null; S = null; LANG = 'en'; applyLang(); hud(); show('login'); pickPeriod = pickName = null;
   $('#names').innerHTML = ''; $('#pinBox').style.display = 'none'; $('#loginMsg').textContent = DEMO ? 'DEMO MODE: saves stay in this browser.' : '';
   document.querySelectorAll('.per').forEach(b => b.classList.remove('sel'));
 }
@@ -109,12 +142,13 @@ async function doLogin() {
   S = r.state || null;
   if (loc && (!S || (loc.t || 0) > (S.t || 0))) { S = loc; dirty = true; }
   const isNew = !S; S = Object.assign(fresh(), S || {}); mapAt = -1;
+  LANG = S.lang || ((typeof SPANISH !== 'undefined' && SPANISH.includes(fnv(ME.period + '|' + ME.name))) ? 'es' : 'en'); S.lang = LANG; applyLang();
   if (isNew) thiefScreen(); else mapScreen();
   if (dirty) pushSave();
 }
 function thiefScreen() {
   hud(); show('thief'); const box = $('#thieves'); box.innerHTML = '';
-  THIEVES.forEach((t, i) => { const b = el('button', 'th' + (S.thief === i ? ' sel' : ''), `<i class="thf run" style="background-image:url(art/${t[1]}.png)"></i>${t[0]}`); b.onclick = () => { S.thief = i; save(); mapScreen(); }; box.appendChild(b); });
+  THIEVES.forEach((th, i) => { const b = el('button', 'th' + (S.thief === i ? ' sel' : ''), `<i class="thf run" style="background-image:url(art/${th[1]}.png)"></i>${tr(th[0])}`); b.onclick = () => { S.thief = i; save(); mapScreen(); }; box.appendChild(b); });
 }
 
 // ---------- the map: a painted town, the thief runs the road between stops ----------
@@ -133,7 +167,7 @@ function drawMap() {
     const open = OPEN.includes(st.id), fd = st.houses.filter(houseDone).length, beat = !!S.boss[st.id];
     const P = ROAD[ROADI[i]], b = el('button', 'pin' + (i % 2 ? ' up' : ' dn') + (open ? '' : ' locked') + (beat ? ' beat' : '')); b.style.left = P[0] + '%'; b.style.top = P[1] + '%';
     const days = `<span>${st.name}</span>`;
-    b.innerHTML = `<div class="ring">${open ? (beat ? ic(IT.star) : ic(IT.red, 'bob')) : ic(IT.lock)}</div><div class="tagbox"><div class="days">${days}</div><div class="pl">${st.place}</div><div class="pr">${open ? `${fd}/${st.houses.length} stations${beat ? ' · boss beaten' : ''}` : 'LOCKED'}</div></div>`;
+    b.innerHTML = `<div class="ring">${open ? (beat ? ic(IT.star) : ic(IT.red, 'bob')) : ic(IT.lock)}</div><div class="tagbox"><div class="days">${days}</div><div class="pl">${st.place}</div><div class="pr">${open ? `${fd}/${st.houses.length} ${tr('stations')}${beat ? tr(' · boss beaten') : ''}` : tr('LOCKED')}</div></div>`;
     b.onclick = () => { if (mapBusy) return; if (!open) { sfx.wrong(); b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 400); return; } runTo(i, () => stopScreen(st)); };
     box.appendChild(b);
   });
@@ -150,7 +184,7 @@ function runTo(i, done) {
 }
 async function loadRank() {
   if (!ME) return; let r; try { r = await api('rank', { period: ME.period, name: ME.name }); } catch (e) { return; } if (!r || !r.top) return;
-  $('#rank').innerHTML = `<b>PERIOD ${ME.period} TOP TOY MAKERS</b>` + r.top.map((t, k) => `<div class="${t.n === ME.name ? 'me' : ''}"><span>${k + 1}. ${t.n}</span><span>${t.g}</span></div>`).join('') + (r.rank > r.top.length ? `<div class="me"><span>${r.rank}. ${ME.name}</span><span>${totalGifts()}</span></div>` : '');
+  $('#rank').innerHTML = `<b>${tr('PERIOD')} ${ME.period} ${tr('TOP TOY MAKERS')}</b>` + r.top.map((t, k) => `<div class="${t.n === ME.name ? 'me' : ''}"><span>${k + 1}. ${t.n}</span><span>${t.g}</span></div>`).join('') + (r.rank > r.top.length ? `<div class="me"><span>${r.rank}. ${ME.name}</span><span>${totalGifts()}</span></div>` : '');
 }
 
 // ---------- the street: walk it, stop at a door, go in ----------
@@ -168,8 +202,8 @@ function stopScreen(st) {
 }
 const spotLocked = sp => sp.kind === 'boss' ? !frontDone(ST.st) : !!sp.bonus && !S.boss[ST.st.id];
 function enterSpot(sp) {
-  if (spotLocked(sp)) { sfx.wrong(); ST.msg = sp.kind === 'boss' ? 'Finish every station first!' : 'Beat the boss first!'; ST.msgT = 1.6; return false; }
-  if (sp.kind === 'boss') { if (S.boss[ST.st.id]) { ST.msg = 'Already beaten!'; ST.msgT = 1.4; return false; } bossScreen(ST.st); return true; }
+  if (spotLocked(sp)) { sfx.wrong(); ST.msg = tr(sp.kind === 'boss' ? 'Finish every station first!' : 'Beat the boss first!'); ST.msgT = 1.6; return false; }
+  if (sp.kind === 'boss') { if (S.boss[ST.st.id]) { ST.msg = tr('Already beaten!'); ST.msgT = 1.4; return false; } bossScreen(ST.st); return true; }
   ST.x = sp.x; houseScreen(ST.st, sp.h); return true;
 }
 function nearSpot() { let best = null; for (const sp of ST.spots) if (Math.abs(sp.x - ST.x) < 80 && (!best || Math.abs(sp.x - ST.x) < Math.abs(best.x - ST.x))) best = sp; return best; }
@@ -195,18 +229,18 @@ function streetDraw() {
   const near = nearSpot();
   for (const sp of ST.spots) { const x = sp.x - cam; if (x < -200 || x > SW + 200) continue; const locked = spotLocked(sp);
     if (sp.kind === 'house') { const done = houseDone(sp.h); c.globalAlpha = locked ? .55 : 1; spr(c, 'houses', sp.art, 260, 300, x, SGY - 26, 270); c.globalAlpha = 1;
-      label(c, x, SGY - 300, [sp.h.tag, sp.h.title, locked ? 'LOCKED' : `${houseGifts(sp.h)} of ${sp.h.qs.length * MAXG} toys`], ['#ffd54a', '#fff', done ? '#6cf09a' : '#cfd9ff'], [13, 16, 14]);
+      label(c, x, SGY - 300, [sp.h.tag, sp.h.title, locked ? tr('LOCKED') : `${houseGifts(sp.h)} ${tr('of')} ${sp.h.qs.length * MAXG} ${tr('toys')}`], ['#ffd54a', '#fff', done ? '#6cf09a' : '#cfd9ff'], [13, 16, 14]);
       const icon = locked ? IT.lock : done ? IT.star : GIFTS[sp.art % 3]; c.drawImage(IMG.items, icon * 120, 0, 120, 120, x - 26, SGY - 424 + (done || locked ? 0 : Math.sin(t * 4 + sp.x) * 5), 52, 52);
     } else { const beat = !!S.boss[ST.st.id], B0 = ST.st.boss; c.globalAlpha = locked ? .6 : 1; spr(c, B0.art, beat ? 3 : 0, 280, 260, x, SGY - 6 - (beat ? 0 : Math.abs(Math.sin(t * 3)) * 8), 230); c.globalAlpha = 1;
-      label(c, x, SGY - 262, ['BOSS', B0.name, beat ? 'BEATEN' : locked ? 'Finish every station first' : 'READY. Guard your toys!'], ['#ff8a8a', '#fff', beat ? '#6cf09a' : '#ffd54a'], [13, 17, 14]); }
+      label(c, x, SGY - 262, [tr('BOSS'), B0.name, tr(beat ? 'BEATEN' : locked ? 'Finish every station first' : 'READY. Guard your toys!')], ['#ff8a8a', '#fff', beat ? '#6cf09a' : '#ffd54a'], [13, 17, 14]); }
   }
   const run = Math.abs(ST.vx) > 5, px = ST.x - cam; c.fillStyle = 'rgba(0,0,30,.25)'; c.beginPath(); c.ellipse(px, SGY + 2, 34, 8, 0, 0, 7); c.fill();
   spr(c, THIEVES[S.thief][1], run ? 1 + Math.floor(t * 10) % 2 : 0, 200, 200, px, SGY + 4 - (run ? Math.abs(Math.sin(t * 20)) * 4 : Math.sin(t * 3) * 2), 118, ST.face < 0);
-  if (near && !run) { const x = near.x - cam, by = SGY - 150 + Math.sin(t * 6) * 6; label(c, x, by, [spotLocked(near) ? 'LOCKED' : 'PRESS ↑ or ENTER'], ['#fff'], [18]); }
+  if (near && !run) { const x = near.x - cam, by = SGY - 150 + Math.sin(t * 6) * 6; label(c, x, by, [tr(spotLocked(near) ? 'LOCKED' : 'PRESS ↑ or ENTER')], ['#fff'], [18]); }
   if (ST.msgT > 0) { c.font = 'bold 34px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 6; c.strokeStyle = '#0b1437'; c.strokeText(ST.msg, SW / 2, 70); c.fillStyle = '#ffd54a'; c.fillText(ST.msg, SW / 2, 70); }
   const w = SW - 40, bx = 20, by = SH - 16; c.fillStyle = 'rgba(10,16,46,.7)'; c.fillRect(bx, by, w, 8); for (const sp of ST.spots) { c.fillStyle = sp.kind === 'boss' ? '#ff5a5a' : houseDone(sp.h) ? '#6cf09a' : spotLocked(sp) ? '#8791ad' : '#ffd54a'; c.fillRect(bx + sp.x / ST.len * w - 4, by - 3, 8, 14); } c.fillStyle = '#fff'; c.beginPath(); c.arc(bx + ST.x / ST.len * w, by + 4, 7, 0, 7); c.fill();
 }
-function streetNext() { const order = ST.spots.filter(sp => !spotLocked(sp) && (sp.kind === 'boss' ? !S.boss[ST.st.id] : !houseDone(sp.h))); if (!order.length) { ST.msg = 'This workshop is finished!'; ST.msgT = 1.6; return; } ST.target = order[0]; }
+function streetNext() { const order = ST.spots.filter(sp => !spotLocked(sp) && (sp.kind === 'boss' ? !S.boss[ST.st.id] : !houseDone(sp.h))); if (!order.length) { ST.msg = tr('This workshop is finished!'); ST.msgT = 1.6; return; } ST.target = order[0]; }
 addEventListener('keydown', e => { if (!ST.on) return; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); if ((e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') && !e.repeat) { const sp = nearSpot(); if (sp) enterSpot(sp); } else ST.keys[e.key] = true; } });
 addEventListener('keyup', e => { ST.keys[e.key] = false; });
 
@@ -223,29 +257,29 @@ function checkIn(q, vals) {
 }
 function houseScreen(st, h) {
   hud(); show('house'); $('#hTag').textContent = h.tag + ' · ' + h.title; $('#hBack').onclick = () => stopScreen(st);
-  const side = $('#hSide'); side.innerHTML = (h.intro ? `<div class="intro">${h.intro}</div>` : '') + (h.img ? `<img src="img/${h.img}.png" class="${h.wide ? 'wide' : ''}" alt="graph from your paper">` : '');
+  const side = $('#hSide'); side.innerHTML = (h.intro ? `<div class="intro">${h.intro}</div>` : '') + (h.img ? `<img src="img/${h.img}.png" class="${h.wide ? 'wide' : ''}" alt="${tr('graph from your paper')}">` : '');
   $('#houseBody').classList.toggle('stack', !!h.wide || (!h.img && !h.intro));
   let i = h.qs.findIndex((q, k) => !S.q[qid(h, k)]);
   const render = () => {
     const main = $('#hMain'); main.innerHTML = '';
     const dots = el('div', 'dots'); h.qs.forEach((q, k) => dots.appendChild(el('span', S.q[qid(h, k)] ? 'd on' : k === i ? 'd cur' : 'd'))); main.appendChild(dots);
     if (i < 0) {
-      main.appendChild(el('div', 'doneMsg', `STATION DONE!<br>${ic(IT.red)} ${houseGifts(h)} of ${h.qs.length * MAXG} toys in your sack.`));
-      const b = el('button', 'big', 'BACK TO THE WORKSHOP'); b.onclick = () => stopScreen(st); main.appendChild(b); return;
+      main.appendChild(el('div', 'doneMsg', `${tr('STATION DONE!')}<br>${ic(IT.red)} ${houseGifts(h)} ${tr('of')} ${h.qs.length * MAXG} ${tr('toys in your sack.')}`));
+      const b = el('button', 'big', tr('BACK TO THE WORKSHOP')); b.onclick = () => stopScreen(st); main.appendChild(b); return;
     }
     const q = h.qs[i], id = qid(h, i), c = S.cur[id] || (S.cur[id] = { h: 0, w: 0 });
     const stake = () => Math.max(1, MAXG - c.h - c.w);
-    if (q.img) { side.innerHTML = `<img src="img/${q.img}.png" alt="graph from your paper">`; $('#houseBody').classList.remove('stack'); }
+    if (q.img) { side.innerHTML = `<img src="img/${q.img}.png" alt="${tr('graph from your paper')}">`; $('#houseBody').classList.remove('stack'); }
     if (q.p) main.appendChild(el('div', 'prompt', q.p));
-    const stakeEl = el('div', 'stake'); const drawStake = () => stakeEl.innerHTML = `<i class="thf" style="background-image:url(art/${THIEVES[S.thief][1]}.png)"></i>` + [0, 1, 2].map(k => k < stake() ? ic(GIFTS[k], 'bob b' + k) : ic(IT.coal, 'coal')).join('') + `<span class="stk">${stake()} toy${stake() > 1 ? 's' : ''} on this bench</span>`;
+    const stakeEl = el('div', 'stake'); const drawStake = () => stakeEl.innerHTML = `<i class="thf" style="background-image:url(art/${THIEVES[S.thief][1]}.png)"></i>` + [0, 1, 2].map(k => k < stake() ? ic(GIFTS[k], 'bob b' + k) : ic(IT.coal, 'coal')).join('') + `<span class="stk">${stake()} ${tr(stake() > 1 ? 'toys' : 'toy')} ${tr('on this bench')}</span>`;
     const msg = el('div', 'msg'), hintBox = el('div', 'hints');
     const win = () => {
       S.q[id] = { g: stake(), h: c.h, w: c.w }; delete S.cur[id]; save(); sfx.gift(); hud(); stakeEl.classList.add('grab');
-      msg.className = 'msg good'; msg.textContent = 'BUILT IT! +' + S.q[id].g + (S.q[id].g > 1 ? ' toys' : ' toy'); main.querySelectorAll('button.opt,button.go,input,button.hint').forEach(x => x.disabled = true);
+      msg.className = 'msg good'; msg.textContent = tr('BUILT IT! +') + S.q[id].g + ' ' + tr(S.q[id].g > 1 ? 'toys' : 'toy'); main.querySelectorAll('button.opt,button.go,input,button.hint').forEach(x => x.disabled = true);
       setTimeout(() => { i = h.qs.findIndex((qq, k) => !S.q[qid(h, k)]); render(); }, 900);
     };
     let lock = false;
-    const miss = () => { c.w++; S.coal = (S.coal || 0) + 1; hud(); save(); sfx.wrong(); drawStake(); msg.className = 'msg bad'; msg.textContent = stake() > 1 || c.h + c.w <= 2 ? 'NOT YET. A toy turned into COAL. Try again.' : 'NOT YET. More COAL for your sack. Try again.'; main.classList.add('shake'); lock = true; setTimeout(() => { main.classList.remove('shake'); lock = false; }, 1500); };
+    const miss = () => { c.w++; S.coal = (S.coal || 0) + 1; hud(); save(); sfx.wrong(); drawStake(); msg.className = 'msg bad'; msg.textContent = tr(stake() > 1 || c.h + c.w <= 2 ? 'NOT YET. A toy turned into COAL. Try again.' : 'NOT YET. More COAL for your sack. Try again.'); main.classList.add('shake'); lock = true; setTimeout(() => { main.classList.remove('shake'); lock = false; }, 1500); };
     if (q.t === 'mc') {
       const order = q.c.map((x, k) => k); if (!q.keep) order.sort(() => Math.random() - .5);
       const opts = el('div', 'opts' + (q.c.length <= 3 ? ' few' : ''));
@@ -254,13 +288,13 @@ function houseScreen(st, h) {
     } else {
       const f = el('div', 'fill', q.f.replace(/\{(\d)\}/g, '<input data-i="$1" inputmode="text" autocomplete="off" size="4">'));
       main.appendChild(f); const ins = [...f.querySelectorAll('input')].sort((a, b) => a.dataset.i - b.dataset.i);
-      const go = el('button', 'go big', 'BUILD THE TOYS');
-      const submit = () => { if (lock) return; if (ins.some(x => !x.value.trim())) { msg.className = 'msg'; msg.textContent = 'Fill in every box.'; return; } if (checkIn(q, ins.map(x => x.value))) win(); else miss(); };
+      const go = el('button', 'go big', tr('BUILD THE TOYS'));
+      const submit = () => { if (lock) return; if (ins.some(x => !x.value.trim())) { msg.className = 'msg'; msg.textContent = tr('Fill in every box.'); return; } if (checkIn(q, ins.map(x => x.value))) win(); else miss(); };
       go.onclick = submit; ins.forEach((x, k) => x.onkeydown = e => { if (e.key === 'Enter') { if (ins[k + 1]) ins[k + 1].focus(); else submit(); } });
       main.appendChild(go); setTimeout(() => ins[0] && ins[0].focus(), 50);
     }
     main.appendChild(msg); drawStake(); main.appendChild(stakeEl);
-    const showHints = () => { hintBox.innerHTML = ''; q.h.slice(0, c.h).forEach((t, k) => hintBox.appendChild(el('div', 'hintText', `<b>CLUE ${k + 1}:</b> ${t}`))); hb.style.display = c.h >= q.h.length ? 'none' : ''; hb.textContent = stake() > 1 ? 'NEED A CLUE? (costs 1 toy)' : 'NEED A CLUE? (free now)'; };
+    const showHints = () => { hintBox.innerHTML = ''; q.h.slice(0, c.h).forEach((tx, k) => hintBox.appendChild(el('div', 'hintText', `<b>${tr('CLUE')} ${k + 1}:</b> ${tx}`))); hb.style.display = c.h >= q.h.length ? 'none' : ''; hb.textContent = tr(stake() > 1 ? 'NEED A CLUE? (costs 1 toy)' : 'NEED A CLUE? (free now)'); };
     const hb = el('button', 'hint'); hb.onclick = () => { c.h++; save(); drawStake(); showHints(); };
     main.appendChild(hb); main.appendChild(hintBox); showHints();
   };
@@ -275,7 +309,7 @@ function bossScreen(st) {
   Object.assign(B, { on: true, st, ctx, phase: 'intro', t: 0, keys: {}, lost: 0, drops: [], shots: [], puffs: [], shotT: 1.6, msgT: 0, shake: 0,
     snow: Array.from({ length: 60 }, () => ({ x: Math.random() * GW, y: Math.random() * GH, s: 1 + Math.random() * 2.5 })),
     p: { x: 120, y: GY, vx: 0, vy: 0, on: true, inv: 0, face: 1 }, b: { x: 760, dir: -1, hp: 3, stun: 0, sp: 90, throwT: 0 }, base: totalGifts(), last: performance.now() });
-  $('#bossBtn').style.display = ''; $('#bossBtn').textContent = 'START (or press SPACE)'; $('#bossBtn').onclick = bossGo;
+  $('#bossBtn').style.display = ''; $('#bossBtn').textContent = tr('START (or press SPACE)'); $('#bossBtn').onclick = bossGo;
   bossDraw(); requestAnimationFrame(bossLoop);
 }
 function bossGo() { if (B.phase === 'intro') { B.phase = 'fight'; $('#bossBtn').style.display = 'none'; } else if (B.phase === 'won') stopScreen(B.st); }
@@ -287,7 +321,7 @@ function hurt(fromX) {
   const p = B.p; if (p.inv > 0) return; p.inv = 1.6; p.vy = -420; p.vx = (p.x < fromX ? -1 : 1) * 260; p.on = false; sfx.hurt(); B.shake = .35; puff(p.x, p.y - 50, 10, '#ff8a8a');
   const n = Math.max(0, Math.min(3, carried(), LOSTCAP - B.lost - B.drops.length));
   for (let k = 0; k < n; k++) B.drops.push({ x: p.x, y: p.y - 40, vx: (Math.random() - .5) * 420, vy: -380 - Math.random() * 200, life: 5, age: 0, ic: GIFTS[k % 3], rot: Math.random() * 6 });
-  B.msg = n ? 'OUCH! You dropped ' + n + '. Grab them back!' : 'OUCH!'; B.msgT = 1.6;
+  B.msg = n ? tr('OUCH! You dropped ') + n + tr('. Grab them back!') : tr('OUCH!'); B.msgT = 1.6;
 }
 function bossStep(dt) {
   if (B.phase !== 'fight') { B.t += dt; return; } B.t += dt; const p = B.p, b = B.b, K = B.keys;
@@ -304,7 +338,7 @@ function bossStep(dt) {
   const top = GY - 135;
   if (Math.abs(p.x - b.x) < 62 && p.y > top) {
     if (p.vy > 0 && p.y - p.vy * dt <= top + 30 && b.stun <= 0) {
-      b.hp--; b.stun = 1.3; b.sp += 28; p.vy = -620; sfx.stomp(); B.shake = .25; puff(b.x, top, 14, '#ffd54a'); B.msg = b.hp ? 'BONK! ' + b.hp + ' more.' : ''; B.msgT = 1.2;
+      b.hp--; b.stun = 1.3; b.sp += 28; p.vy = -620; sfx.stomp(); B.shake = .25; puff(b.x, top, 14, '#ffd54a'); B.msg = b.hp ? tr('BONK! ') + b.hp + tr(' more.') : ''; B.msgT = 1.2;
       if (b.hp <= 0) return bossWin();
     } else if (b.stun <= 0) hurt(b.x);
   }
@@ -322,7 +356,7 @@ function bossStep(dt) {
 function bossWin() {
   B.phase = 'won'; B.drops = []; B.shots = [];
   S.boss[B.st.id] = { lost: B.lost }; save(); hud(); sfx.gift(); setTimeout(sfx.jingle, 400);
-  $('#bossBtn').style.display = ''; $('#bossBtn').textContent = 'BACK TO THE WORKSHOP'; $('#bossBtn').onclick = bossGo;
+  $('#bossBtn').style.display = ''; $('#bossBtn').textContent = tr('BACK TO THE WORKSHOP'); $('#bossBtn').onclick = bossGo;
 }
 function bossDraw() {
   const c = B.ctx, p = B.p, b = B.b, t = B.t, bo = B.st.boss; if (!c) return;
@@ -348,8 +382,8 @@ function bossDraw() {
   c.textAlign = 'center';
   if (B.msgT > 0 && B.msg) { c.font = 'bold 34px Arial'; c.strokeText(B.msg, GW / 2, 110); c.fillStyle = '#ffd54a'; c.fillText(B.msg, GW / 2, 110); }
   const panel = (lines) => { c.fillStyle = 'rgba(8,14,40,.88)'; c.beginPath(); c.roundRect(50, 120, GW - 100, 250, 18); c.fill(); c.strokeStyle = '#ffd54a'; c.lineWidth = 3; c.stroke(); lines.forEach((l, i) => { c.font = (i ? '26px' : 'bold 36px') + ' Arial'; c.fillStyle = i ? '#fff' : '#ffd54a'; c.fillText(l, GW / 2, 180 + i * 44); }); };
-  if (B.phase === 'intro') panel([bo.name + ' is loose in the workshop!', 'ARROW KEYS move.  SPACE jumps.', 'Jump over what it throws.', 'Land on its head 3 times.', 'Get touched and you DROP toys. Grab them fast!']);
-  if (B.phase === 'won') panel(['WORKSHOP SAVED!', 'Toys lost: ' + B.lost, 'Boss bonus: +' + TROPHY + ' toys', 'Your sack: ' + totalGifts() + ' toys']);
+  if (B.phase === 'intro') panel([(LANG === 'es' ? '¡' : '') + bo.name + tr(' is loose in the workshop!'), tr('ARROW KEYS move.  SPACE jumps.'), tr('Jump over what it throws.'), tr('Land on its head 3 times.'), tr('Get touched and you DROP toys. Grab them fast!')]);
+  if (B.phase === 'won') panel([tr('WORKSHOP SAVED!'), tr('Toys lost: ') + B.lost, tr('Boss bonus: +') + TROPHY + tr(' toys'), tr('Your sack: ') + totalGifts() + tr(' toys')]);
 }
 addEventListener('keydown', e => { if (!B.on) return; if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); if (e.key === ' ' && B.phase !== 'fight' && !e.repeat) bossGo(); B.keys[e.key] = true; } });
 addEventListener('keyup', e => { B.keys[e.key] = false; });
@@ -360,7 +394,8 @@ addEventListener('DOMContentLoaded', () => {
   $('#pinGo').onclick = doLogin; $('#pin').onkeydown = e => { if (e.key === 'Enter') doLogin(); };
   $('#btnMap').onclick = () => ME && mapScreen(); $('#btnThief').onclick = () => ME && thiefScreen();
   $('#btnOut').onclick = async () => { if (dirty) await pushSave(); loginScreen(); };
-  $('#btnSound').onclick = () => { soundOn = !soundOn; $('#btnSound').textContent = soundOn ? 'SOUND ON' : 'SOUND OFF'; };
+  $('#btnSound').onclick = () => { soundOn = !soundOn; $('#btnSound').textContent = tr(soundOn ? 'SOUND ON' : 'SOUND OFF'); };
+  $('#btnLang').onclick = () => ME && setLang(LANG === 'es' ? 'en' : 'es');
   $('#btnFull').onclick = () => { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else d.documentElement.requestFullscreen().catch(() => {}); };
   $('#stopBack').onclick = () => mapScreen(); $('#stNext').onclick = streetNext;
   $('#st').addEventListener('pointerdown', e => { const r = e.target.getBoundingClientRect(), wx = (e.clientX - r.left) / r.width * SW + Math.max(0, Math.min(ST.len - SW, ST.x - SW / 2)); let best = null; for (const sp of ST.spots) if (Math.abs(sp.x - wx) < 130 && (!best || Math.abs(sp.x - wx) < Math.abs(best.x - wx))) best = sp; ST.target = best || { x: Math.max(60, Math.min(ST.len - 60, wx)), walk: 1 }; });
