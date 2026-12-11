@@ -275,7 +275,7 @@ function bossScreen(st) {
   hud(); show('boss'); const cv = $('#cv'), ctx = cv.getContext('2d');
   Object.assign(B, { on: true, st, ctx, phase: 'intro', t: 0, keys: {}, lost: 0, drops: [], shots: [], puffs: [], shotT: 1.6, msgT: 0, shake: 0,
     snow: Array.from({ length: 60 }, () => ({ x: Math.random() * GW, y: Math.random() * GH, s: 1 + Math.random() * 2.5 })),
-    p: { x: 120, y: GY, vx: 0, vy: 0, on: true, inv: 0, face: 1 }, b: { x: 760, dir: -1, hp: 3, stun: 0, sp: 90, throwT: 0 }, base: totalGifts(), last: performance.now() });
+    p: { x: 120, y: GY, vx: 0, vy: 0, on: true, inv: 0, face: 1 }, b: { x: 760, dir: -1, hp: st.boss.hp, stun: 0, sp: st.boss.sp, throwT: 0, n: 0 }, queue: [], base: totalGifts(), last: performance.now() });
   $('#bossBtn').style.display = ''; $('#bossBtn').textContent = 'START (or press SPACE)'; $('#bossBtn').onclick = bossGo;
   bossDraw(); requestAnimationFrame(bossLoop);
 }
@@ -290,6 +290,9 @@ function hurt(fromX) {
   for (let k = 0; k < n; k++) B.drops.push({ x: p.x, y: p.y - 40, vx: (Math.random() - .5) * 420, vy: -380 - Math.random() * 200, life: 5, age: 0, ic: GIFTS[k % 3], rot: Math.random() * 6 });
   B.msg = n ? 'OUCH! You dropped ' + n + '. Grab them back!' : 'OUCH!'; B.msgT = 1.6;
 }
+function throwShot(kind) { const p = B.p, b = B.b, bo = B.st.boss, dir = p.x < b.x ? -1 : 1; b.throwT = .45;
+  if (kind === 'lob') { const T = 1.25; B.shots.push({ kind, x: b.x, y: GY - 150, vx: (p.x - b.x) / 1.45, vy: -997, tx: p.x }); }
+  else B.shots.push({ kind, x: b.x, y: GY - 22, vx: dir * bo.vs * (kind === 'bounce' ? .8 : 1), vy: kind === 'bounce' ? -470 : 0 }); }
 function bossStep(dt) {
   if (B.phase !== 'fight') { B.t += dt; return; } B.t += dt; const p = B.p, b = B.b, K = B.keys;
   const ax = (K.ArrowRight ? 1 : 0) - (K.ArrowLeft ? 1 : 0);
@@ -300,16 +303,19 @@ function bossStep(dt) {
   p.inv = Math.max(0, p.inv - dt); B.msgT = Math.max(0, B.msgT - dt); B.shake = Math.max(0, B.shake - dt); b.throwT = Math.max(0, b.throwT - dt);
   if (b.stun > 0) b.stun -= dt; else {
     b.x += b.dir * b.sp * dt; if (b.x < 380) b.dir = 1; if (b.x > 880) b.dir = -1;
-    B.shotT -= dt; if (B.shotT <= 0) { B.shotT = 2.6 - (3 - b.hp) * .3; b.throwT = .45; B.shots.push({ x: b.x, y: GY - 22, vx: (p.x < b.x ? -1 : 1) * 250 }); }
+    B.shotT -= dt; if (B.shotT <= 0) { const bo = B.st.boss, mv = bo.moves[b.n++ % bo.moves.length]; B.shotT = bo.every - (bo.hp - b.hp) * .12; throwShot(mv === 'double' ? 'roll' : mv); if (mv === 'double') B.queue.push(.5); }
+    for (let k = B.queue.length - 1; k >= 0; k--) { B.queue[k] -= dt; if (B.queue[k] <= 0) { B.queue.splice(k, 1); throwShot('roll'); } }
   }
   const top = GY - 135;
   if (Math.abs(p.x - b.x) < 62 && p.y > top) {
     if (p.vy > 0 && p.y - p.vy * dt <= top + 30 && b.stun <= 0) {
-      b.hp--; b.stun = 1.3; b.sp += 28; p.vy = -620; sfx.stomp(); B.shake = .25; puff(b.x, top, 14, '#ffd54a'); B.msg = b.hp ? 'BONK! ' + b.hp + ' more.' : ''; B.msgT = 1.2;
+      b.hp--; b.stun = 1.3; b.sp += 22; B.queue = []; p.vy = -620; sfx.stomp(); B.shake = .25; puff(b.x, top, 14, '#ffd54a'); B.msg = b.hp ? 'BONK! ' + b.hp + ' more.' : ''; B.msgT = 1.2;
       if (b.hp <= 0) return bossWin();
     } else if (b.stun <= 0) hurt(b.x);
   }
-  for (const s of B.shots) { s.x += s.vx * dt; if (Math.abs(s.x - p.x) < 36 && p.y > GY - 46) { hurt(s.x); puff(s.x, s.y, 8, '#fff'); s.x = -999; } }
+  for (const s of B.shots) { s.x += s.vx * dt;
+    if (s.kind === 'bounce' || s.kind === 'lob') { s.vy += 1500 * dt; s.y += s.vy * dt; if (s.y >= GY - 22) { if (s.kind === 'lob') { puff(s.x, GY - 10, 8, '#fff'); s.x = -999; continue; } s.y = GY - 22; s.vy = -470; } }
+    if (Math.abs(s.x - p.x) < 36 && s.y + 20 > p.y - 96 && s.y - 20 < p.y) { hurt(s.x); puff(s.x, s.y, 8, '#fff'); s.x = -999; } }
   B.shots = B.shots.filter(s => s.x > -40 && s.x < GW + 40);
   for (const d of B.drops) {
     d.age += dt; d.life -= dt; d.vy += 1600 * dt; d.x = Math.max(16, Math.min(GW - 16, d.x + d.vx * dt)); d.y += d.vy * dt; d.rot += d.vx * dt * .02;
@@ -334,7 +340,7 @@ function bossDraw() {
   c.fillStyle = 'rgba(0,0,30,.25)'; c.beginPath(); c.ellipse(b.x, GY + 2, 70, 12, 0, 0, 7); c.fill();
   spr(c, bo.art, bf, 280, 260, b.x, GY + 6 - (down ? 0 : Math.abs(Math.sin(t * 6)) * 6), 205, flip);
   if (down) for (let k = 0; k < 3; k++) { const a = t * 5 + k * 2.1; c.drawImage(IMG.items, IT.star * 120, 0, 120, 120, b.x + Math.cos(a) * 54 - 15, GY - 150 + Math.sin(a) * 14 - 15, 30, 30); }
-  for (const s of B.shots) { c.save(); c.translate(s.x, s.y); c.rotate(s.x * .03); c.drawImage(IMG.items, bo.shot * 120, 0, 120, 120, -24, -24, 48, 48); c.restore(); }
+  for (const s of B.shots) { if (s.kind === 'lob') { c.fillStyle = 'rgba(255,60,60,.45)'; c.beginPath(); c.ellipse(s.tx, GY + 2, 30 + Math.sin(t * 14) * 5, 8, 0, 0, 7); c.fill(); } c.save(); c.translate(s.x, s.y); c.rotate(s.x * .03); c.drawImage(IMG.items, bo.shot * 120, 0, 120, 120, -24, -24, 48, 48); c.restore(); }
   for (const d of B.drops) { c.save(); c.globalAlpha = d.life < 1.5 && Math.sin(t * 30) > 0 ? .3 : 1; c.translate(d.x, d.y); c.rotate(d.rot); c.drawImage(IMG.items, d.ic * 120, 0, 120, 120, -20, -20, 40, 40); c.restore(); }
   // thief
   const run = Math.abs(p.vx) > 5 && p.on, pf = !p.on ? 3 : run ? 1 + Math.floor(t * 10) % 2 : 0;
@@ -344,12 +350,12 @@ function bossDraw() {
   c.restore();
   // hud
   c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.font = 'bold 26px Arial'; c.lineWidth = 5; c.strokeStyle = '#0b1437'; c.fillStyle = '#fff'; c.strokeText(bo.name, 20, 40); c.fillText(bo.name, 20, 40);
-  const nw = c.measureText(bo.name).width; for (let k = 0; k < 3; k++) { c.fillStyle = k < b.hp ? '#ff3b4e' : 'rgba(255,255,255,.25)'; c.beginPath(); const hx = 44 + nw + k * 34, hy = 30; c.moveTo(hx, hy + 9); c.bezierCurveTo(hx - 18, hy - 6, hx - 8, hy - 18, hx, hy - 7); c.bezierCurveTo(hx + 8, hy - 18, hx + 18, hy - 6, hx, hy + 9); c.fill(); }
+  const nw = c.measureText(bo.name).width; for (let k = 0; k < bo.hp; k++) { c.fillStyle = k < b.hp ? '#ff3b4e' : 'rgba(255,255,255,.25)'; c.beginPath(); const hx = 44 + nw + k * 34, hy = 30; c.moveTo(hx, hy + 9); c.bezierCurveTo(hx - 18, hy - 6, hx - 8, hy - 18, hx, hy - 7); c.bezierCurveTo(hx + 8, hy - 18, hx + 18, hy - 6, hx, hy + 9); c.fill(); }
   const gtxt = String(B.phase === 'won' ? totalGifts() : carried()); c.textAlign = 'right'; c.fillStyle = '#fff'; c.strokeText(gtxt, GW - 20, 40); c.fillText(gtxt, GW - 20, 40); c.drawImage(IMG.items, IT.red * 120, 0, 120, 120, GW - 66 - c.measureText(gtxt).width, 10, 40, 40);
   c.textAlign = 'center';
   if (B.msgT > 0 && B.msg) { c.font = 'bold 34px Arial'; c.strokeText(B.msg, GW / 2, 110); c.fillStyle = '#ffd54a'; c.fillText(B.msg, GW / 2, 110); }
   const panel = (lines) => { c.fillStyle = 'rgba(8,14,40,.88)'; c.beginPath(); c.roundRect(50, 120, GW - 100, 250, 18); c.fill(); c.strokeStyle = '#ffd54a'; c.lineWidth = 3; c.stroke(); lines.forEach((l, i) => { c.font = (i ? '26px' : 'bold 36px') + ' Arial'; c.fillStyle = i ? '#fff' : '#ffd54a'; c.fillText(l, GW / 2, 180 + i * 44); }); };
-  if (B.phase === 'intro') panel([bo.name + ' wants the gifts back!', 'ARROW KEYS move.  SPACE jumps.', 'Jump over what it throws.', 'Land on its head 3 times.', 'Get touched and you DROP gifts. Grab them fast!']);
+  if (B.phase === 'intro') panel([bo.name + ' wants the gifts back!', 'ARROW KEYS move.  SPACE jumps.', 'Jump over what it throws.', 'Land on its head ' + bo.hp + ' times.', 'Get touched and you DROP gifts. Grab them fast!']);
   if (B.phase === 'won') panel(['YOU GOT AWAY!', 'Gifts lost in the chase: ' + B.lost, 'Boss trophy: +' + TROPHY + ' gifts', 'Your bag: ' + totalGifts() + ' gifts']);
 }
 addEventListener('keydown', e => { if (!B.on) return; if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); if (e.key === ' ' && B.phase !== 'fight' && !e.repeat) bossGo(); B.keys[e.key] = true; } });
