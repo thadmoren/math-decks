@@ -1,10 +1,10 @@
 // TOY WORKSHOP: Math 1 First Semester Review. Same engine as Gift Heist. Screens: login, map, stop (a workshop), house (a station), boss.
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
-const THIEVES = [['RACCOON', 'raccoon'], ['FOX', 'fox'], ['OWL', 'owl'], ['PENGUIN', 'penguin'], ['CAT', 'cat'], ['WOLF', 'wolf']];
+const THIEVES = [['RACCOON', 'raccoon'], ['FOX', 'fox'], ['OWL', 'owl'], ['PENGUIN', 'penguin'], ['ELF', 'elfkid'], ['WOLF', 'wolf']];
 const IT = { bell: 0, red: 1, candy: 2, green: 3, star: 4, blue: 5, snow: 6, lock: 7, coal: 8 };
 const GIFTS = [IT.red, IT.green, IT.blue];
-const IMG = {}; ['raccoon', 'fox', 'owl', 'penguin', 'cat', 'wolf', 'snowman', 'reindeer', 'elf', 'santa', 'houses', 'items'].forEach(n => { IMG[n] = new Image(); IMG[n].src = 'art/' + n + '.png'; });
+const IMG = {}; ['raccoon', 'fox', 'owl', 'penguin', 'elfkid', 'wolf', 'snowman', 'reindeer', 'elf', 'santa', 'houses', 'items'].forEach(n => { IMG[n] = new Image(); IMG[n].src = 'art/' + n + '.png'; });
 ['map', 'street'].forEach(n => { IMG[n] = new Image(); IMG[n].src = 'art/' + n + '.jpg'; });
 const ic = (i, cls) => `<i class="it ${cls || ''}" style="background-position:${i * 12.5}% 0"></i>`;
 // draw one cell of an atlas with its feet at (x, y)
@@ -18,7 +18,7 @@ let soundOn = true;
 // ---------- language ----------
 let LANG = 'en';
 const ES = {
-  'RACCOON': 'MAPACHE', 'FOX': 'ZORRO', 'OWL': 'BÚHO', 'PENGUIN': 'PINGÜINO', 'CAT': 'GATO', 'WOLF': 'LOBO',
+  'RACCOON': 'MAPACHE', 'FOX': 'ZORRO', 'OWL': 'BÚHO', 'PENGUIN': 'PINGÜINO', 'ELF': 'DUENDE', 'WOLF': 'LOBO',
   'FULL SCREEN': 'PANTALLA COMPLETA', 'MAP': 'MAPA', 'TOY MAKER': 'JUGUETERO', 'SOUND ON': 'SONIDO SÍ', 'SOUND OFF': 'SONIDO NO', 'LOG OUT': 'SALIR',
   'PICK YOUR TOY MAKER': 'ESCOGE TU JUGUETERO', 'WORKSHOP VILLAGE': 'VILLA DE TALLERES',
   'Your toy box: ': 'Tu caja de juguetes: ', ' toys. Fewer clues and fewer misses means more toys.': ' juguetes. Menos pistas y menos errores te dan más juguetes.',
