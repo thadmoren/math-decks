@@ -12,7 +12,7 @@ function spr(c, name, f, cw, ch, x, y, h, flip, rot) { const im = IMG[name]; if 
 const MAXG = 3, TROPHY = 5, LOSTCAP = 10;
 let ME = null;      // {period, name, pin}
 let S = null;       // saved state
-let OPEN = ['s1'];
+let OPEN = ['t1'];
 let soundOn = true;
 
 // ---------- state ----------
@@ -22,6 +22,8 @@ const qid = (h, i) => h.id + '.' + i;
 const houseDone = h => h.qs.every((q, i) => S.q[qid(h, i)]);
 const houseGifts = h => h.qs.reduce((n, q, i) => n + ((S.q[qid(h, i)] || {}).g || 0), 0);
 const frontDone = st => st.houses.every(houseDone);
+const stopDone = st => frontDone(st) && (!st.boss || !!S.boss[st.id]);
+const OLDBOSS = { s1: 't3', s2: 't4', s3: 't5', s4: 't6' };
 function totalGifts() {
   let n = 0;
   for (const k in S.q) n += S.q[k].g;
@@ -109,6 +111,7 @@ async function doLogin() {
   S = r.state || null;
   if (loc && (!S || (loc.t || 0) > (S.t || 0))) { S = loc; dirty = true; }
   const isNew = !S; S = Object.assign(fresh(), S || {}); mapAt = -1;
+  for (const k in OLDBOSS) if (S.boss[k]) { S.boss[OLDBOSS[k]] = S.boss[k]; delete S.boss[k]; dirty = true; }
   if (isNew) thiefScreen(); else mapScreen();
   if (dirty) pushSave();
 }
@@ -118,9 +121,9 @@ function thiefScreen() {
 }
 
 // ---------- the map: a painted town, the thief runs the road between stops ----------
-const PINS = [[17, 36], [44.5, 39], [66, 37], [87, 40]];                       // percent of the map picture
-const ROAD = [[2, 26], [9, 33], [17, 38], [25, 40], [33, 40.5], [44.5, 40], [53, 41], [60, 40], [66, 39], [74, 40], [80, 42], [87, 41]];
-const ROADI = [2, 5, 8, 11];                                                    // where each stop sits on the road
+const PINS = [[8, 37], [19, 28], [30, 41], [44.5, 30], [66, 38], [87, 31]];                       // percent of the map picture
+const ROAD = [[2, 26], [8, 33], [13, 36], [19, 38], [25, 40], [30, 40.5], [37, 40.5], [44.5, 40], [53, 41], [60, 40], [66, 39], [74, 40], [80, 42], [87, 41]];
+const ROADI = [1, 3, 5, 7, 10, 13];                                                    // where each stop sits on the road
 let mapPoll = null, mapAt = -1, mapBusy = false;
 function mapScreen() {
   hud(); show('map'); sfx.jingle(); mapBusy = false; drawMap(); loadRank();
@@ -131,10 +134,10 @@ function drawMap() {
   const box = $('#pins'); box.innerHTML = ''; $('#mapThief').style.backgroundImage = `url(art/${THIEVES[S.thief][1]}.png)`;
   placeThief(mapAt < 0 ? ROAD[0] : [ROAD[ROADI[mapAt]][0], ROAD[ROADI[mapAt]][1] + 11]);
   STOPS.forEach((st, i) => {
-    const open = OPEN.includes(st.id), fd = st.houses.filter(houseDone).length, beat = !!S.boss[st.id];
+    const open = OPEN.includes(st.id), fd = st.houses.filter(houseDone).length, beat = stopDone(st);
     const b = el('button', 'pin' + (open ? '' : ' locked') + (beat ? ' beat' : '')); b.style.left = PINS[i][0] + '%'; b.style.top = PINS[i][1] + '%';
-    const days = i === 0 ? '<span>DAY 1</span><span>DAY 2</span>' : `<span>${st.name}</span>`;
-    b.innerHTML = `<div class="ring">${open ? (beat ? ic(IT.star) : ic(IT.red, 'bob')) : ic(IT.lock)}</div><div class="tagbox"><div class="days">${days}</div><div class="pl">${st.place}</div><div class="pr">${open ? `${fd}/${st.houses.length} houses${beat ? ' · boss beaten' : ''}` : 'LOCKED'}</div></div>`;
+    const days = `<span>${st.name}</span>`;
+    b.innerHTML = `<div class="ring">${open ? (beat ? ic(IT.star) : ic(IT.red, 'bob')) : ic(IT.lock)}</div><div class="tagbox"><div class="days">${days}</div><div class="pl">${st.day}</div><div class="pr">${open ? (beat ? 'CLEANED OUT' : `${fd}/${st.houses.length} houses${st.boss ? ' + boss' : ''}`) : 'LOCKED'}</div></div>`;
     b.onclick = () => { if (mapBusy) return; if (!open) { sfx.wrong(); b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 400); return; } runTo(i, () => stopScreen(st)); };
     box.appendChild(b);
   });
@@ -161,7 +164,7 @@ function stopScreen(st) {
   hud(); show('stop'); $('#stopTitle').textContent = st.name + ' · ' + st.place;
   const spots = []; let x = 420;
   st.houses.forEach((h, k) => { spots.push({ kind: 'house', h, x, art: k % 4 }); x += GAP; });
-  spots.push({ kind: 'boss', x: x + 40 }); x += GAP + 80;
+  if (st.boss) { spots.push({ kind: 'boss', x: x + 40 }); x += GAP + 80; }
   st.bonus.forEach((h, k) => { spots.push({ kind: 'house', h, x, art: (k + 2) % 4, bonus: 1 }); x += GAP; });
   const keepX = ST.st === st ? ST.x : 200;
   Object.assign(ST, { on: true, st, spots, len: x + 200, x: keepX, face: 1, vx: 0, target: null, keys: {}, last: performance.now(), msg: '', msgT: 0, snow: ST.snow || Array.from({ length: 70 }, (_, i) => ({ x: Math.random() * SW, y: Math.random() * SH, s: 1 + Math.random() * 2.5 })) });
@@ -207,7 +210,7 @@ function streetDraw() {
   if (ST.msgT > 0) { c.font = 'bold 34px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 6; c.strokeStyle = '#0b1437'; c.strokeText(ST.msg, SW / 2, 70); c.fillStyle = '#ffd54a'; c.fillText(ST.msg, SW / 2, 70); }
   const w = SW - 40, bx = 20, by = SH - 16; c.fillStyle = 'rgba(10,16,46,.7)'; c.fillRect(bx, by, w, 8); for (const sp of ST.spots) { c.fillStyle = sp.kind === 'boss' ? '#ff5a5a' : houseDone(sp.h) ? '#6cf09a' : spotLocked(sp) ? '#8791ad' : '#ffd54a'; c.fillRect(bx + sp.x / ST.len * w - 4, by - 3, 8, 14); } c.fillStyle = '#fff'; c.beginPath(); c.arc(bx + ST.x / ST.len * w, by + 4, 7, 0, 7); c.fill();
 }
-function streetNext() { const order = ST.spots.filter(sp => !spotLocked(sp) && (sp.kind === 'boss' ? !S.boss[ST.st.id] : !houseDone(sp.h))); if (!order.length) { ST.msg = 'This street is cleaned out!'; ST.msgT = 1.6; return; } ST.target = order[0]; }
+function streetNext() { const order = ST.spots.filter(sp => !spotLocked(sp) && (sp.kind === 'boss' ? !S.boss[ST.st.id] : !houseDone(sp.h))); if (!order.length) { ST.msg = 'This street is cleaned out! Back to the MAP.'; ST.msgT = 2; return; } ST.target = order[0]; }
 addEventListener('keydown', e => { if (!ST.on) return; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); if ((e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') && !e.repeat) { const sp = nearSpot(); if (sp) enterSpot(sp); } else ST.keys[e.key] = true; } });
 addEventListener('keyup', e => { ST.keys[e.key] = false; });
 
@@ -375,4 +378,4 @@ addEventListener('DOMContentLoaded', () => {
   loginScreen();
 });
 window.GHT = { B, ST, bossStep, get S() { return S; }, totalGifts, checkIn, hurt,
-  enterHouse: k => { const sp = ST.spots.filter(s => s.kind === 'house')[k]; return enterSpot(sp); }, enterBoss: () => enterSpot(ST.spots.find(s => s.kind === 'boss')) };
+  enterHouse: k => { const sp = ST.spots.filter(s => s.kind === 'house')[k]; return enterSpot(sp); }, enterBoss: () => { const sp = ST.spots.find(s => s.kind === 'boss'); return sp ? enterSpot(sp) : false; } };
