@@ -41,7 +41,7 @@ td.n{text-align:left;font-weight:bold}
 <script src="config.js"></script>
 <script src="api.js"></script>
 <script>
-const STOPN = [['s1', 'DAYS 1 + 2'], ['s2', 'DAY 3'], ['s3', 'DAY 4'], ['s4', 'DAY 5']];
+const STOPN = [['t1', 'TARGET 1'], ['t2', 'TARGET 2'], ['t3', 'TARGET 3'], ['t4', 'TARGET 4'], ['t5', 'TARGET 5'], ['t6', 'TARGET 6']], BOSSN = STOPN.slice(2);
 let PASS = '', DATA = null, PER = 0, SORT = 'gifts', DIR = -1;
 const $ = s => document.querySelector(s);
 async function call(a, d) { const r = await api(a, Object.assign({ pass: PASS }, d || {})); if (r.err) throw new Error(r.err); return r; }
@@ -51,15 +51,16 @@ async function load() {
 }
 function ago(t) { if (!t) return ['never', 'idle']; const m = Math.round((Date.now() - t) / 60000); return m < 3 ? ['now', 'live'] : m < 90 ? [m + ' min ago', ''] : [new Date(t).toLocaleDateString(), 'idle']; }
 function draw() {
-  const L = $('#locks'); L.innerHTML = '<b>Day locks:</b> ';
+  const L = $('#locks'), old = !(DATA.v >= 2); L.innerHTML = '<b>Target locks:</b> ';
   STOPN.forEach(([id, nm]) => { const on = DATA.open.includes(id), b = document.createElement('button'); b.className = on ? 'on' : 'off'; b.textContent = nm + (on ? ': OPEN' : ': LOCKED');
-    b.onclick = async () => { const open = on ? DATA.open.filter(x => x !== id) : DATA.open.concat(id); DATA.open = (await call('t_open', { open })).open; draw(); }; L.appendChild(b); });
+    b.disabled = old; b.onclick = async () => { const open = on ? DATA.open.filter(x => x !== id) : DATA.open.concat(id); DATA.open = (await call('t_open', { open })).open; draw(); }; L.appendChild(b); });
+  if (old) L.insertAdjacentHTML('beforeend', '<span style="color:#b3202a;font-weight:bold">Locks are frozen until the new Code.gs is deployed in your Sheet.</span>');
   const st = DATA.students.filter(s => !PER || s.period == PER);
   const val = (s, k) => k === 'name' ? s.name : k === 'period' ? s.period : k === 'updated' ? s.updated : s.sum ? (k in s.sum ? s.sum[k] : (s.sum.done[k] || [0])[0] + (s.sum.done[k] || [0, 0, 0, 0])[3]) : -1;
   st.sort((a, b) => { const x = val(a, SORT), y = val(b, SORT); return (x > y ? 1 : x < y ? -1 : 0) * DIR || a.name.localeCompare(b.name); });
   const started = st.filter(s => s.sum), tot = started.reduce((n, s) => n + s.sum.gifts, 0);
   $('#stats').innerHTML = `<div class="stat"><b>${started.length} of ${st.length}</b>logged in</div><div class="stat"><b>${started.length ? Math.round(tot / started.length) : 0}</b>average gifts</div>` +
-    STOPN.map(([id, nm]) => `<div class="stat"><b>${started.filter(s => s.sum.done[id] && s.sum.done[id][2]).length}</b>beat ${nm} boss</div>`).join('') +
+    BOSSN.map(([id, nm]) => `<div class="stat"><b>${started.filter(s => s.sum.done[id] && s.sum.done[id][2]).length}</b>beat ${nm} boss</div>`).join('') +
     `<div class="stat"><b>${started.reduce((n, s) => n + s.sum.hints, 0)}</b>clues used</div>`;
   const cols = [['', '#'], ['period', 'Per'], ['name', 'Student'], ['gifts', 'Gifts'], ...STOPN.map(([id, nm]) => [id, nm]), ['hints', 'Clues'], ['coal', 'Coal'], ['updated', 'Last seen'], ['', '']];
   $('#head').innerHTML = ''; cols.forEach(([k, t]) => { const th = document.createElement('th'); th.textContent = t + (k && k === SORT ? (DIR < 0 ? ' ▼' : ' ▲') : ''); if (k) th.onclick = () => { DIR = SORT === k ? -DIR : (k === 'name' ? 1 : -1); SORT = k; draw(); }; $('#head').appendChild(th); });

@@ -231,4 +231,11 @@ const STOPS = [
   ],
   bonus: [] },
 ];
+// One stop per Target (Thad 2026-12-14). No boss until the end of Target 3; Targets 4, 5, 6 keep theirs.
+(() => { const [A, D3, D4, D5] = STOPS.splice(0, 4), pick = c => A.houses.filter(h => h.id[0] === c);
+  STOPS.push(
+    { id: 't1', name: 'TARGET 1', day: 'DAYS 1 + 2', place: 'Candy Cane Lane', targets: 'Target 1', boss: null, houses: pick('a'), bonus: [] },
+    { id: 't2', name: 'TARGET 2', day: 'DAYS 1 + 2', place: 'Gumdrop Row', targets: 'Target 2', boss: null, houses: pick('b'), bonus: [] },
+    { id: 't3', name: 'TARGET 3', day: 'DAYS 1 + 2', place: 'Peppermint Place', targets: 'Target 3', boss: A.boss, houses: pick('c'), bonus: A.bonus },
+    Object.assign(D3, { id: 't4', name: 'TARGET 4', day: 'DAY 3' }), Object.assign(D4, { id: 't5', name: 'TARGET 5', day: 'DAY 4' }), Object.assign(D5, { id: 't6', name: 'TARGET 6', day: 'DAY 5' })); })();
 if (typeof module !== 'undefined') module.exports = { STOPS };
